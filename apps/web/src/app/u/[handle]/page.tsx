@@ -6,7 +6,9 @@ import { getPublicAppUrl } from "@branchink/core";
 import { getDb, isDatabaseConfigured, users } from "@branchink/db";
 import { Badge, Card } from "@branchink/ui";
 import { FollowButton } from "@/components/FollowButton";
+import { ArrowLeftIcon } from "@/components/Icons";
 import { PostCard } from "@/components/PostCard";
+import { ProfileClient } from "@/components/ProfileClient";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
@@ -69,49 +71,59 @@ export default async function AuthorProfilePage({
   }
 
   return (
-    <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-8">
-      <Link href="/" className="text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]">
-        ← Back to index
+    <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-6">
+      <Link
+        href="/"
+        className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#4b5563] transition-colors hover:text-[#0f766e] dark:text-[#94a3b8] dark:hover:text-[#2dd4bf]"
+      >
+        <ArrowLeftIcon className="h-3.5 w-3.5" />
+        Back to Explore
       </Link>
 
-      <Card className="p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+      <Card className="p-6 sm:p-7">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {profile.imageUrl ? (
               <img
                 src={profile.imageUrl}
                 alt={profile.name}
-                className="h-16 w-16 rounded-full border border-[#e4e0d8] object-cover"
+                referrerPolicy="no-referrer"
+                className="h-20 w-20 shrink-0 rounded-full border-2 border-[#e5e7eb] object-cover dark:border-[#2a3441]"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#c8dad6] bg-[#e8f0ee] text-xl font-bold text-[#134e4a]">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[#99f6e4] bg-[#f0fdfa] text-2xl font-bold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e] dark:text-[#5eead4]">
                 {profile.name.slice(0, 1).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="bk-serif text-2xl font-bold text-[#14181c] dark:text-[#f7f5f0]">{profile.name}</h1>
+                <h1 className="bk-serif text-2xl sm:text-3xl font-bold text-[#111827] dark:text-[#f3f4f6]">
+                  {profile.name}
+                </h1>
                 <Badge tone="neutral">@{profile.handle}</Badge>
               </div>
-              <p className="mt-1 max-w-xl text-sm text-[#52524e] dark:text-[#c5ccd4]">
-                {profile.bio || "Author on BranchInk publishing living, forkable posts."}
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+                {profile.bio || "Author on BranchInk sharing living, evolving posts."}
               </p>
             </div>
           </div>
-          {mode === "demo" ? (
-            <Badge tone="ochre">Sample profile</Badge>
-          ) : !isOwnProfile ? (
-            <FollowButton
-              handle={profile.handle}
-              initialFollowing={Boolean(profile.viewerIsFollowing)}
-              isSignedIn={Boolean(session)}
-            />
-          ) : null}
+
+          <div className="shrink-0">
+            {mode === "demo" ? (
+              <Badge tone="ochre">Sample profile</Badge>
+            ) : !isOwnProfile ? (
+              <FollowButton
+                handle={profile.handle}
+                initialFollowing={Boolean(profile.viewerIsFollowing)}
+                isSignedIn={Boolean(session)}
+              />
+            ) : null}
+          </div>
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-[#e4e0d8] pt-5 sm:grid-cols-3 lg:grid-cols-6 dark:border-[#252e38]">
+        <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[#f1f3f5] pt-5 sm:grid-cols-6 dark:border-[#1e2733]">
           {[
-            { label: "Living Posts", value: profile.stats.posts },
+            { label: "Posts", value: profile.stats.posts },
             { label: "Editions", value: profile.stats.editions },
             { label: "Co-authored", value: profile.stats.coauthoredPatches },
             { label: "Forks", value: profile.stats.forksCreated },
@@ -119,63 +131,43 @@ export default async function AuthorProfilePage({
             { label: "Following", value: profile.stats.following },
           ].map((stat) => (
             <div key={stat.label}>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] dark:text-[#9aa4ae]">
-                {stat.label}
-              </dt>
-              <dd className="mt-1 font-mono text-2xl font-bold text-[#14181c] tabular-nums dark:text-[#f7f5f0]">
+              <dd className="font-mono text-xl sm:text-2xl font-bold text-[#111827] tabular-nums dark:text-[#f3f4f6]">
                 {stat.value}
               </dd>
+              <dt className="mt-0.5 text-xs font-medium text-[#6b7280] dark:text-[#94a3b8]">
+                {stat.label}
+              </dt>
             </div>
           ))}
         </dl>
       </Card>
 
-      {isOwnProfile && mode === "neon" && ownAccount ? (
-        <ProfileEditor
-          initialName={profile.name}
-          initialHandle={profile.handle}
-          initialEmail={ownAccount.email}
-          initialPendingEmail={ownAccount.pendingEmail}
-          emailVerified={ownAccount.emailVerified}
-          hasPassword={ownAccount.hasPassword}
-          initialBio={profile.bio}
-          initialImageUrl={profile.imageUrl}
-        />
-      ) : null}
-
-      <section>
-        <h2 className="mb-3 border-b border-[#14181c] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:border-[#2f3a47] dark:text-[#e7e5e0]">
-          Published Living Posts ({posts.length})
-        </h2>
-        {posts.length === 0 ? (
-          <p className="text-sm text-[#73706a]">No published posts yet.</p>
-        ) : (
-          <div>
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {isOwnProfile && mode === "neon" ? (
-        <section>
-          <h2 className="mb-3 border-b border-[#14181c] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:border-[#2f3a47] dark:text-[#e7e5e0]">
-            Saved Bookmarks ({bookmarkedPosts.length})
-          </h2>
-          {bookmarkedPosts.length === 0 ? (
-            <p className="text-sm text-[#73706a] dark:text-[#9aa4ae]">
-              No bookmarked posts yet. Save any living post while reading to find it here.
-            </p>
-          ) : (
-            <div>
-              {bookmarkedPosts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : null}
+      <ProfileClient
+        isOwnProfile={isOwnProfile && mode === "neon"}
+        canEdit={Boolean(isOwnProfile && mode === "neon" && ownAccount)}
+        postCount={posts.length}
+        bookmarkCount={bookmarkedPosts.length}
+        postsContent={posts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+        bookmarksContent={bookmarkedPosts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+        settingsContent={
+          ownAccount ? (
+            <ProfileEditor
+              initialName={profile.name}
+              initialHandle={profile.handle}
+              initialEmail={ownAccount.email}
+              initialPendingEmail={ownAccount.pendingEmail}
+              emailVerified={ownAccount.emailVerified}
+              hasPassword={ownAccount.hasPassword}
+              initialBio={profile.bio}
+              initialImageUrl={profile.imageUrl}
+            />
+          ) : null
+        }
+      />
     </div>
   );
 }

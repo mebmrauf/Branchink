@@ -3,11 +3,15 @@ import type { ReactNode } from "react";
 type BadgeTone = "neutral" | "pine" | "ochre" | "rose" | "slate";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-[#efece6] text-[#52524e] border-[#e4e0d8] dark:bg-[#101418] dark:text-[#c5ccd4] dark:border-[#2f3a47]",
-  pine: "bg-[#e8f0ee] text-[#134e4a] border-[#c8dad6] dark:bg-[#0f2927] dark:text-[#99f6e4] dark:border-[#134e4a]",
-  ochre: "bg-[#fdf4e7] text-[#9a3412] border-[#efd6b0] dark:bg-[#271709] dark:text-[#fde68a] dark:border-[#78350f]",
-  rose: "bg-[#fcebef] text-[#881337] border-[#f0c7d3] dark:bg-[#2a1216] dark:text-[#fecdd3] dark:border-[#7f1d1d]",
-  slate: "bg-[#1d252e] text-[#d4dde5] border-[#2d3844]",
+  neutral:
+    "bg-[#f3f4f6] text-[#4b5563] border-[#e5e7eb] dark:bg-[#1a222d] dark:text-[#cbd5e1] dark:border-[#2a3441]",
+  pine:
+    "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4] dark:bg-[#042f2e]/70 dark:text-[#5eead4] dark:border-[#115e59]",
+  ochre:
+    "bg-[#fffbeb] text-[#b45309] border-[#fde68a] dark:bg-[#451a03]/50 dark:text-[#fcd34d] dark:border-[#92400e]",
+  rose:
+    "bg-[#fff1f2] text-[#be123c] border-[#fecdd3] dark:bg-[#4c0519]/50 dark:text-[#fda4af] dark:border-[#9f1239]",
+  slate: "bg-[#1e293b] text-[#e2e8f0] border-[#334155]",
 };
 
 export interface BadgeProps {
@@ -19,7 +23,7 @@ export interface BadgeProps {
 export function Badge({ children, tone = "neutral", className = "" }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-[0.01em] whitespace-nowrap tabular-nums ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.01em] whitespace-nowrap tabular-nums ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

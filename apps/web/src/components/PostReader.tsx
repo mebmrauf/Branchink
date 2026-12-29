@@ -6,6 +6,14 @@ import { useRouter } from "next/navigation";
 import { parseMarkdownBlocks } from "@branchink/core/markdown";
 import { getAppLimits, type LivingPostDTO, type PatchType } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
+import {
+  ArrowLeftIcon,
+  BookmarkIcon,
+  CompareIcon,
+  FlagIcon,
+  GitBranchIcon,
+  HeartIcon,
+} from "./Icons";
 import { DiffView } from "./DiffView";
 import { CommentsSection } from "./CommentsSection";
 
@@ -202,9 +210,10 @@ export function PostReader({
     <div className="bk-container py-[clamp(1.5rem,2.8vw,2.5rem)]">
       <Link
         href="/"
-        className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]"
+        className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#4b5563] transition-colors hover:text-[#0f766e] dark:text-[#94a3b8] dark:hover:text-[#2dd4bf]"
       >
-        ← Back to index
+        <ArrowLeftIcon className="h-3.5 w-3.5" />
+        Back to Explore
       </Link>
 
       {isDemo ? (
@@ -262,14 +271,17 @@ export function PostReader({
 
             <div className="flex flex-wrap items-center gap-2">
               <Button variant={liked ? "primary" : "secondary"} size="sm" disabled={busy} onClick={handleLike}>
-                {liked ? "Saved" : "Appreciate"} ({likeCount})
+                <HeartIcon filled={liked} className="h-3.5 w-3.5" />
+                {liked ? "Liked" : "Like"} ({likeCount})
               </Button>
               <Button variant={bookmarked ? "primary" : "secondary"} size="sm" disabled={busy} onClick={handleBookmark}>
+                <BookmarkIcon filled={bookmarked} className="h-3.5 w-3.5" />
                 {bookmarked ? "Bookmarked" : "Bookmark"}
               </Button>
               {currentUserHandle && !isAuthor ? (
                 <Button variant="ghost" size="sm" disabled={busy} onClick={handleOutdatedFlag}>
-                  {flaggedOutdated ? "Outdated ✓" : "Flag outdated"}
+                  <FlagIcon className="h-3.5 w-3.5" />
+                  {flaggedOutdated ? "Flagged" : "Flag outdated"}
                 </Button>
               ) : null}
               {isAuthor ? (
@@ -288,16 +300,18 @@ export function PostReader({
               ) : null}
               {previousEdition ? (
                 <Button variant="secondary" size="sm" onClick={() => setShowDiff((v) => !v)}>
+                  <CompareIcon className="h-3.5 w-3.5" />
                   {showDiff ? "Read Edition" : `Diff v${previousEdition.editionNumber} → v${activeEdition.editionNumber}`}
                 </Button>
               ) : null}
               <a
                 href={`/posts/${post.slug}/md?v=${activeEdition.editionNumber}`}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#d6d1c7] bg-white px-2.5 font-mono text-[11px] font-medium text-[#52524e] hover:bg-[#efece6] sm:min-h-[32px] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933]"
+                className="inline-flex min-h-[38px] items-center rounded-xl border border-[#e2e5ea] bg-white px-3 font-mono text-[11px] font-semibold text-[#4b5563] transition-colors hover:bg-[#f3f4f6] sm:min-h-[34px] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#cbd5e1] dark:hover:bg-[#1e2936]"
               >
                 .md
               </a>
               <Button variant="primary" size="sm" disabled={busy} onClick={handleFork}>
+                <GitBranchIcon className="h-3.5 w-3.5" />
                 Fork ({post.forkCount})
               </Button>
               {currentUserHandle && !isAuthor ? (
@@ -321,32 +335,32 @@ export function PostReader({
           ) : null}
 
           {editingEdition ? (
-            <Card className="mt-6 border-[#134e4a] p-5">
-              <h3 className="text-sm font-semibold text-[#14181c]">
+            <Card className="mt-6 border-[#0f766e] p-5 dark:border-[#14b8a6]">
+              <h3 className="text-sm font-bold text-[#111827] dark:text-[#f3f4f6]">
                 Publish Edition v{post.editionCount + 1}
               </h3>
-              <p className="mt-0.5 text-xs text-[#73706a]">
-                Edition v{post.editionCount} remains immutable in history so citations never break.
+              <p className="mt-0.5 text-xs text-[#6b7280] dark:text-[#94a3b8]">
+                Edition v{post.editionCount} stays preserved in history so links never break.
               </p>
               <form onSubmit={handlePublishEdition} className="mt-4 space-y-3">
                 <input
                   value={edTitle}
                   onChange={(e) => setEdTitle(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm font-semibold text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+                  className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
                 />
                 <input
                   value={edSummary}
                   onChange={(e) => setEdSummary(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#52524e] focus:border-[#134e4a] focus:outline-none"
+                  className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm text-[#4b5563] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#cbd5e1]"
                 />
                 <textarea
                   value={edContent}
                   onChange={(e) => setEdContent(e.target.value)}
                   rows={10}
                   required
-                  className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 font-mono text-xs text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#e2e5ea] bg-[#f8f9f7] p-3.5 font-mono text-xs text-[#111827] focus:border-[#0f766e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
                 />
                 <input
                   value={changeNote}
@@ -354,23 +368,23 @@ export function PostReader({
                   placeholder="Required: what changed and why?"
                   required
                   minLength={5}
-                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+                  className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
                 />
-                <label className="flex items-center gap-2 text-xs text-[#52524e]">
+                <label className="flex items-center gap-2 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
                   <input
                     type="checkbox"
                     checked={isMistakeCorrection}
                     onChange={(e) => setIsMistakeCorrection(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#d6d1c7] accent-[#134e4a]"
+                    className="h-4 w-4 rounded border-[#e2e5ea] accent-[#0f766e]"
                   />
-                  Mark as a mistake correction (adds public Correction logged badge)
+                  Mark as a mistake correction (adds public Corrected badge)
                 </label>
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={() => setEditingEdition(false)}>
                     Cancel
                   </Button>
                   <Button type="submit" size="sm" disabled={busy}>
-                    {busy ? "Publishing..." : `Publish v${post.editionCount + 1}`}
+                    {busy ? "Publishing..." : `Publish Edition v${post.editionCount + 1}`}
                   </Button>
                 </div>
               </form>
