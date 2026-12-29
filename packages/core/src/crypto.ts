@@ -107,6 +107,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
 
 export interface SessionPayload {
   sub: string;
+  sid?: string;
   role: "reader" | "author" | "moderator" | "admin";
   email: string;
   handle?: string;

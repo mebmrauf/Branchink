@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { startAuthentication } from "@simplewebauthn/browser";
+import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { Button, Card } from "@branchink/ui";
 import { BotTrapField, TurnstileWidget } from "@/components/BotGuardFields";
 
@@ -17,12 +19,16 @@ const OAUTH_ERROR_TEXT: Record<string, string> = {
 export function AuthForm({
   githubEnabled,
   initialError,
+  initialTwoFactor = false,
 }: {
   githubEnabled: boolean;
   initialError: string | null;
+  initialTwoFactor?: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [twoFactorStep, setTwoFactorStep] = useState(initialTwoFactor);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [email, setEmail] = useState("");
@@ -37,6 +43,63 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
 
   const hasOAuth = githubEnabled;
+
+  async function handlePasskeyLogin() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const optRes = await fetch("/api/auth/passkey/options", { method: "POST" });
+      const optData = (await optRes.json()) as PublicKeyCredentialRequestOptionsJSON & { error?: string };
+      if (!optRes.ok) {
+        throw new Error(optData.error ?? "Passkey sign-in unavailable.");
+      }
+      const assertion = await startAuthentication({ optionsJSON: optData });
+      const verRes = await fetch("/api/auth/passkey/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response: assertion }),
+      });
+      const verData = (await verRes.json()) as { error?: string };
+      if (!verRes.ok) {
+        throw new Error(verData.error ?? "Passkey verification failed.");
+      }
+      setStatus({ kind: "ok", text: "Signed in. Redirecting..." });
+      router.refresh();
+      router.push("/");
+    } catch (err) {
+      setStatus({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Passkey sign-in was cancelled or failed.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTwoFactorSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setStatus(null);
+    const res = await fetch("/api/auth/2fa/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: twoFactorCode }),
+    });
+    const data = (await res.json()) as { error?: string; usedRecoveryCode?: boolean };
+    setBusy(false);
+    if (!res.ok) {
+      setStatus({ kind: "error", text: data.error ?? "Invalid verification code." });
+      return;
+    }
+    setStatus({
+      kind: "ok",
+      text: data.usedRecoveryCode
+        ? "Signed in with recovery code. Redirecting..."
+        : "Signed in. Redirecting...",
+    });
+    router.refresh();
+    router.push("/");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +116,7 @@ export function AuthForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { error?: string; message?: string };
+    const data = (await res.json()) as { error?: string; message?: string; requiresTwoFactor?: boolean };
     setBusy(false);
 
     if (!res.ok) {
@@ -62,9 +125,74 @@ export function AuthForm({
       return;
     }
 
+    if (data.requiresTwoFactor) {
+      setTwoFactorStep(true);
+      setTwoFactorCode("");
+      setStatus({ kind: "ok", text: "Enter the 6-digit code from your authenticator app." });
+      return;
+    }
+
     setStatus({ kind: "ok", text: data.message ?? "Signed in. Redirecting..." });
     router.refresh();
     router.push("/");
+  }
+
+  if (twoFactorStep) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
+        <Card className="p-6 sm:p-8">
+          <h1 className="bk-serif text-[1.75rem] font-bold tracking-tight text-[#111827] dark:text-[#f3f4f6]">
+            Two-factor verification
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
+            Enter the 6-digit code from your authenticator app, or one of your saved recovery codes.
+          </p>
+
+          {status ? (
+            <div
+              className={`mt-4 rounded-xl border px-3.5 py-2.5 text-xs ${
+                status.kind === "error"
+                  ? "border-[#fecdd3] bg-[#fff1f2] text-[#be123c] dark:border-[#7f1d1d] dark:bg-[#4c0519]/40 dark:text-[#fecdd3]"
+                  : "border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#99f6e4]"
+              }`}
+            >
+              {status.text}
+            </div>
+          ) : null}
+
+          <form onSubmit={(e) => void handleTwoFactorSubmit(e)} className="mt-5 space-y-4">
+            <label className="flex flex-col gap-2 text-xs">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">
+                Verification or recovery code
+              </span>
+              <input
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value)}
+                autoComplete="one-time-code"
+                placeholder="123456 or XXXX-XXXX"
+                required
+                className="min-h-[42px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 font-mono text-sm tracking-wider text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20"
+              />
+            </label>
+            <Button type="submit" disabled={busy} className="w-full">
+              {busy ? "Verifying..." : "Verify & sign in"}
+            </Button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTwoFactorStep(false);
+              setTwoFactorCode("");
+              setStatus(null);
+            }}
+            className="mt-4 w-full cursor-pointer text-center text-xs font-semibold text-[#0f766e] hover:underline dark:text-[#2dd4bf]"
+          >
+            Back to sign in
+          </button>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -124,8 +252,8 @@ export function AuthForm({
           </div>
         ) : null}
 
-        {hasOAuth ? (
-          <div className="mt-5 space-y-3">
+        {hasOAuth || mode === "login" ? (
+          <div className="mt-5 space-y-2.5">
             {githubEnabled ? (
               <a
                 href="/api/auth/oauth/github/start"
@@ -136,6 +264,22 @@ export function AuthForm({
                 </svg>
                 Continue with GitHub
               </a>
+            ) : null}
+            {mode === "login" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handlePasskeyLogin()}
+                className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-4 text-sm font-semibold text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:bg-[#1e2936]"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="15" r="4" />
+                  <path d="m10.85 12.15 8.15-8.15" />
+                  <path d="m16 7 3 3" />
+                  <path d="m19 4 2 2" />
+                </svg>
+                Sign in with Passkey
+              </button>
             ) : null}
             <div className="relative py-1">
               <div className="absolute inset-0 flex items-center">

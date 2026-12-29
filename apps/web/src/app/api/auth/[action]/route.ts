@@ -18,7 +18,17 @@ import {
 } from "@branchink/core";
 import { emailVerificationTokens, enqueueAndAttemptEmail, getDb, isDatabaseConfigured, passwordResetTokens, users } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
-import { clearWebSessionCookie, createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
+import {
+  clearWebSessionCookie,
+  createSignedTempCookie,
+  createWebSessionCookie,
+  getCurrentWebSession,
+  revokeWebSession,
+  TWO_FACTOR_PENDING_COOKIE,
+  WEB_SESSION_COOKIE,
+} from "@/lib/session";
+import { verifySessionToken } from "@branchink/core";
+import { getWebSessionSecret } from "@/lib/session";
 
 const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 const RESET_TTL_MS = 1000 * 60 * 60; // 1 hour
@@ -129,6 +139,11 @@ export async function POST(
   const { action } = await context.params;
 
   if (action === "logout") {
+    const token = request.cookies.get(WEB_SESSION_COOKIE)?.value;
+    const payload = await verifySessionToken(token, getWebSessionSecret());
+    if (payload?.sid) {
+      await revokeWebSession(payload.sid, payload.sub).catch(() => {});
+    }
     const response = NextResponse.json({ ok: true });
     const cleared = clearWebSessionCookie();
     response.cookies.set(cleared.name, cleared.value, cleared.options);
@@ -252,12 +267,15 @@ export async function POST(
       },
       { status: 201 }
     );
-    const cookie = await createWebSessionCookie({
-      id: userId,
-      email: parsed.data.email,
-      handle: parsed.data.handle,
-      role: "author",
-    });
+    const cookie = await createWebSessionCookie(
+      {
+        id: userId,
+        email: parsed.data.email,
+        handle: parsed.data.handle,
+        role: "author",
+      },
+      request
+    );
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
   }
@@ -313,6 +331,17 @@ export async function POST(
       return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
     }
 
+    if (user.totpEnabled) {
+      const challengeCookie = await createSignedTempCookie(
+        TWO_FACTOR_PENDING_COOKIE,
+        { sub: user.id },
+        300
+      );
+      const challengeRes = NextResponse.json({ ok: true, requiresTwoFactor: true });
+      challengeRes.cookies.set(challengeCookie.name, challengeCookie.value, challengeCookie.options);
+      return challengeRes;
+    }
+
     const response = NextResponse.json({
       ok: true,
       user: {
@@ -324,12 +353,15 @@ export async function POST(
         role: user.role,
       },
     });
-    const cookie = await createWebSessionCookie({
-      id: user.id,
-      email: user.email,
-      handle: user.handle,
-      role: user.role,
-    });
+    const cookie = await createWebSessionCookie(
+      {
+        id: user.id,
+        email: user.email,
+        handle: user.handle,
+        role: user.role,
+      },
+      request
+    );
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
   }

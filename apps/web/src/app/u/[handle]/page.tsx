@@ -11,6 +11,7 @@ import { PostCard } from "@/components/PostCard";
 import { ProfileClient } from "@/components/ProfileClient";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { ProfileReadmeCard } from "@/components/ProfileReadmeCard";
+import { SecuritySettings } from "@/components/SecuritySettings";
 import { ShareButton } from "@/components/ShareButton";
 import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
@@ -183,16 +184,19 @@ export default async function AuthorProfilePage({
         ))}
         settingsContent={
           ownAccount ? (
-            <ProfileEditor
-              initialName={profile.name}
-              initialHandle={profile.handle}
-              initialEmail={ownAccount.email}
-              initialPendingEmail={ownAccount.pendingEmail}
-              emailVerified={ownAccount.emailVerified}
-              hasPassword={ownAccount.hasPassword}
-              initialBio={profile.bio}
-              initialImageUrl={profile.imageUrl}
-            />
+            <div className="space-y-5">
+              <ProfileEditor
+                initialName={profile.name}
+                initialHandle={profile.handle}
+                initialEmail={ownAccount.email}
+                initialPendingEmail={ownAccount.pendingEmail}
+                emailVerified={ownAccount.emailVerified}
+                hasPassword={ownAccount.hasPassword}
+                initialBio={profile.bio}
+                initialImageUrl={profile.imageUrl}
+              />
+              <SecuritySettings />
+            </div>
           ) : null
         }
       />

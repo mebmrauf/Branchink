@@ -5,9 +5,9 @@ export const dynamic = "force-dynamic";
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; twoFactor?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, twoFactor } = await searchParams;
   const githubEnabled = Boolean(
     process.env.GITHUB_CLIENT_ID?.trim() && process.env.GITHUB_CLIENT_SECRET?.trim()
   );
@@ -16,6 +16,7 @@ export default async function AuthPage({
     <AuthForm
       githubEnabled={githubEnabled}
       initialError={error ?? null}
+      initialTwoFactor={twoFactor === "1"}
     />
   );
 }
