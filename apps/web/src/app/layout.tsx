@@ -142,7 +142,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </main>
         <PwaRegister />
         <footer className="mt-14 border-t border-[#e5e7eb] pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:mt-16 md:py-6 dark:border-[#222c38]">
-          <div className="bk-container flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-[#6b7280] dark:text-[#94a3b8]">
+          <div className="bk-container flex items-center justify-center text-xs text-[#6b7280] dark:text-[#94a3b8]">
             <p className="whitespace-nowrap">
               © {new Date().getUTCFullYear()} BranchInk · Built by{" "}
               <a
@@ -154,12 +154,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 B M Rauf
               </a>
             </p>
-            <a
-              href="/feed.xml"
-              className="shrink-0 font-semibold transition-colors hover:text-[#0f766e] dark:hover:text-[#2dd4bf]"
-            >
-              RSS
-            </a>
           </div>
         </footer>
         <MobileBottomNav

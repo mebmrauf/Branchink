@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { getPublicAppUrl } from "@branchink/core";
-import { getDb, isDatabaseConfigured, users } from "@branchink/db";
-import { Badge, Card } from "@branchink/ui";
+import { Badge, Button, Card } from "@branchink/ui";
 import { FollowButton } from "@/components/FollowButton";
 import { ArrowLeftIcon } from "@/components/Icons";
 import { PostCard } from "@/components/PostCard";
 import { ProfileClient } from "@/components/ProfileClient";
-import { ProfileEditor } from "@/components/ProfileEditor";
 import { ProfileReadmeCard } from "@/components/ProfileReadmeCard";
-import { SecuritySettings } from "@/components/SecuritySettings";
 import { ShareButton } from "@/components/ShareButton";
 import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
@@ -63,28 +59,6 @@ export default async function AuthorProfilePage({
     isOwnProfile && session && mode === "neon"
       ? await listBookmarkedPostsForUser(session.sub)
       : [];
-  let ownAccount: { email: string; pendingEmail: string | null; emailVerified: boolean; hasPassword: boolean } | null = null;
-  if (isOwnProfile && session && mode === "neon" && isDatabaseConfigured()) {
-    const db = getDb();
-    const [row] = await db
-      .select({
-        email: users.email,
-        pendingEmail: users.pendingEmail,
-        emailVerified: users.emailVerified,
-        passwordHash: users.passwordHash,
-      })
-      .from(users)
-      .where(eq(users.id, session.sub))
-      .limit(1);
-    if (row) {
-      ownAccount = {
-        email: row.email,
-        pendingEmail: row.pendingEmail,
-        emailVerified: row.emailVerified,
-        hasPassword: Boolean(row.passwordHash),
-      };
-    }
-  }
 
   return (
     <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-6">
@@ -125,6 +99,13 @@ export default async function AuthorProfilePage({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {isOwnProfile && mode === "neon" ? (
+              <Link href="/settings">
+                <Button variant="secondary" size="sm">
+                  Settings
+                </Button>
+              </Link>
+            ) : null}
             <ShareButton
               title={`${profile.name} (@${profile.handle}) on BranchInk`}
               text={profile.bio || "Read living, forkable posts."}
@@ -173,7 +154,7 @@ export default async function AuthorProfilePage({
 
       <ProfileClient
         isOwnProfile={isOwnProfile && mode === "neon"}
-        canEdit={Boolean(isOwnProfile && mode === "neon" && ownAccount)}
+        canEdit={false}
         postCount={posts.length}
         bookmarkCount={bookmarkedPosts.length}
         postsContent={posts.map((post) => (
@@ -182,23 +163,7 @@ export default async function AuthorProfilePage({
         bookmarksContent={bookmarkedPosts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
-        settingsContent={
-          ownAccount ? (
-            <div className="space-y-5">
-              <ProfileEditor
-                initialName={profile.name}
-                initialHandle={profile.handle}
-                initialEmail={ownAccount.email}
-                initialPendingEmail={ownAccount.pendingEmail}
-                emailVerified={ownAccount.emailVerified}
-                hasPassword={ownAccount.hasPassword}
-                initialBio={profile.bio}
-                initialImageUrl={profile.imageUrl}
-              />
-              <SecuritySettings />
-            </div>
-          ) : null
-        }
+        settingsContent={null}
       />
     </div>
   );

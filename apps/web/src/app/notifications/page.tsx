@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NotificationsClient } from "@/components/NotificationsClient";
+import { PushNotificationCard } from "@/components/PushNotificationCard";
 import { listNotificationsForUser } from "@/lib/notifications";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -27,6 +28,7 @@ export default async function NotificationsPage() {
           Patches, reviews, comments, forks, and new followers.
         </p>
       </div>
+      <PushNotificationCard compact />
       <NotificationsClient initialItems={items} />
     </div>
   );

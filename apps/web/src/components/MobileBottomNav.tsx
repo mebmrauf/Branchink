@@ -61,11 +61,7 @@ export function MobileBottomNav({
           href="/write"
           aria-label="Write a post"
           aria-current={isWrite ? "page" : undefined}
-          className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#121820] ${
-            isWrite
-              ? "bg-[#0d625b] text-white shadow-sm dark:bg-[#2dd4bf] dark:text-[#042f2e]"
-              : "bg-[#0f766e] text-white shadow-[0_4px_12px_rgba(15,118,110,0.3)] hover:bg-[#0d625b] dark:bg-[#14b8a6] dark:text-[#042f2e] dark:shadow-[0_4px_14px_rgba(20,184,166,0.28)] dark:hover:bg-[#2dd4bf]"
-          }`}
+          className={`${itemBase} ${isWrite ? activeClass : inactiveClass}`}
         >
           <PenIcon className="h-[18px] w-[18px]" />
           <span>Write</span>
