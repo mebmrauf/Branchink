@@ -125,7 +125,7 @@ export function MarkdownEditor() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <VisibilitySelect value={visibility} onChange={setVisibility} align="right" />
+          <VisibilitySelect value={visibility} onChange={setVisibility} align="left" />
           <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] whitespace-nowrap transition-colors hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:bg-[#1e2936]">
             Upload image
             <input

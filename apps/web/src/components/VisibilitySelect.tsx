@@ -40,11 +40,19 @@ export function VisibilitySelect({
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
+  const [resolvedAlign, setResolvedAlign] = useState<"left" | "right">(align);
   const ref = useRef<HTMLDivElement>(null);
   const current = OPTIONS.find((o) => o.value === value) ?? OPTIONS[0]!;
 
   useEffect(() => {
     if (!open) return;
+    if (ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      const menuWidth = 224;
+      if (rect.right - menuWidth < 12) setResolvedAlign("left");
+      else if (rect.left + menuWidth > window.innerWidth - 12) setResolvedAlign("right");
+      else setResolvedAlign(align);
+    }
     function onDown(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
@@ -57,7 +65,7 @@ export function VisibilitySelect({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, align]);
 
   return (
     <div ref={ref} className="relative inline-block shrink-0">
@@ -93,8 +101,8 @@ export function VisibilitySelect({
         <div
           role="listbox"
           aria-label="Choose visibility"
-          className={`absolute z-40 mt-2 w-56 rounded-2xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:border-[#2a3441] dark:bg-[#161e27] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
-            align === "right" ? "right-0" : "left-0"
+          className={`absolute z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:border-[#2a3441] dark:bg-[#161e27] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
+            resolvedAlign === "right" ? "right-0" : "left-0"
           }`}
         >
           {OPTIONS.map((opt) => {
