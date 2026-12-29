@@ -30,12 +30,12 @@
   },
   "routes": [
     {
-      "pattern": "admin.branchink.bmrauf.me",
+      "pattern": "branchink-admin.bmrauf.me",
       "custom_domain": true
     }
   ],
   "vars": {
     "NEXT_PUBLIC_APP_URL": "https://branchink.bmrauf.me",
-    "NEXT_PUBLIC_ADMIN_URL": "https://admin.branchink.bmrauf.me"
+    "NEXT_PUBLIC_ADMIN_URL": "https://branchink-admin.bmrauf.me"
   }
 }

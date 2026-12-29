@@ -279,7 +279,7 @@ Always return immutable cache headers on historical editions so students opening
         id: "demo-rev-3-1",
         editionNumber: 1,
         title: "Why We Put Our Admin Dashboard on a Separate Origin",
-        summary: "Three concrete security wins from splitting admin.branchink.bmrauf.me away from the public blog bundle.",
+        summary: "Three concrete security wins from splitting branchink-admin.bmrauf.me away from the public blog bundle.",
         contentMd: `# Stop Hiding /admin Inside Your Public Bundle
 
 Putting \`/admin\` behind a single \`if (role === "admin")\` check inside a public web app shares client bundles, session cookies, and blast radius.

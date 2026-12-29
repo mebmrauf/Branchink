@@ -27,7 +27,7 @@ A calm, Swiss editorial visual system built for long-form reading, clear version
 | Semantic | Diff Added | Forest Sage | `#14532D` on `#EAF4EC` | Added lines in visual diffs |
 | Semantic | Diff Removed | Wine Rose | `#881337` on `#FCEBEF` | Removed lines in visual diffs |
 
-### Isolated Admin Console (`admin.branchink.bmrauf.me`)
+### Isolated Admin Console (`branchink-admin.bmrauf.me`)
 | Share | Role | Hex | Usage |
 | :--- | :--- | :--- | :--- |
 | **60%** | Dominant Base | `#101418` | Charcoal ink canvas |

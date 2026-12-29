@@ -26,7 +26,7 @@ Public readers and administrators live in **two isolated Next.js apps** deployed
 flowchart TD
     Reader["Public Reader / Author"] --> Web["apps/web (branchink.bmrauf.me)"]
     Admin["Admin / Moderator"] --> Access["Cloudflare Zero Trust Access"]
-    Access --> AdminApp["apps/admin (admin.branchink.bmrauf.me)"]
+    Access --> AdminApp["apps/admin (branchink-admin.bmrauf.me)"]
 
     Web --> NeonPub[("Neon PostgreSQL (Singapore)\nbranchink_public role")]
     AdminApp --> NeonAdm[("Neon PostgreSQL (Singapore)\nbranchink_admin role")]
@@ -37,7 +37,7 @@ flowchart TD
 
 - **Public site (dev):** `http://localhost:3000`
 - **Admin portal (dev):** `http://admin.localhost:3000`
-- **Production domains:** `branchink.bmrauf.me` & `admin.branchink.bmrauf.me` on Cloudflare Workers (`@opennextjs/cloudflare`)
+- **Production domains:** `branchink.bmrauf.me` & `branchink-admin.bmrauf.me` on Cloudflare Workers (`@opennextjs/cloudflare`)
 - **Database:** Neon PostgreSQL (`ap-southeast-1`, Singapore) + Drizzle ORM
 - **Auth:** Email + Password (min 8 chars, Web Crypto PBKDF2-SHA256) + Resend email verification + optional GitHub/Google OAuth
 - **Security:** Host-only HMAC `HttpOnly` cookies, strict CSP & headers, HTML-escaped Markdown rendering, Zod validation, Turnstile helper, append-only `audit_logs`, least-privilege DB roles
