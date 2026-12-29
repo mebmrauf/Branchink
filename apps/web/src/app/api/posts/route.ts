@@ -3,12 +3,14 @@ import { eq } from "drizzle-orm";
 import {
   createPostSchema,
   randomTokenHex,
+  RATE_LIMIT_POLICIES,
   renderSafeMarkdownHtml,
   sha256Hex,
   slugifyTitle,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts, postTags, tags } from "@branchink/db";
 import { listLivingPosts } from "@/lib/posts";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function GET() {
@@ -28,6 +30,8 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Sign in to publish a living post." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postCreate, session.sub);
+  if (limited) return limited;
 
   let body: unknown;
   try {

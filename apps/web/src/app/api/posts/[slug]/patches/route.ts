@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import {
   createPatchSchema,
+  RATE_LIMIT_POLICIES,
   renderSafeMarkdownHtml,
   reviewPatchSchema,
   sha256Hex,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, patches, postCoauthors, postRevisions, posts } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function POST(
@@ -19,6 +21,8 @@ export async function POST(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in to propose a patch." }, { status: 401 });
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.patchCreate, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   let body: unknown;
@@ -72,6 +76,8 @@ export async function PATCH(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.patchReview, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   let body: unknown;

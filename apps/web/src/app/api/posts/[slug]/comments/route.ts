@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { createCommentSchema, getAppLimits } from "@branchink/core";
+import { createCommentSchema, getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
 import { comments, getDb, isDatabaseConfigured, posts } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function POST(
@@ -16,6 +17,8 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in to post a comment." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.commentCreate, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   let body: unknown;

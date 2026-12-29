@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import {
-  checkRateLimit,
+  getClientIp,
   getPublicAppUrl,
   hashPassword,
+  RATE_LIMIT_POLICIES,
   setOrChangePasswordSchema,
   sha256Hex,
   verifyPassword,
   verifySameOriginRequest,
 } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured, users } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -31,21 +33,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401, headers: NO_STORE });
   }
 
-  const ip =
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "local";
-  const rate = checkRateLimit({
-    key: `password:${session.sub}:${ip}`,
-    limit: 8,
-    windowMs: 60_000 * 15,
-  });
-  if (!rate.ok) {
-    return NextResponse.json(
-      { error: "Too many attempts. Please wait a few minutes and try again." },
-      { status: 429, headers: NO_STORE }
-    );
-  }
+  const ip = getClientIp(request);
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.profilePassword, session.sub);
+  if (limited) return limited;
 
   let body: unknown;
   try {

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { randomTokenHex, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
+import { randomTokenHex, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
@@ -14,6 +15,8 @@ export async function POST(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in to fork this post." }, { status: 401 });
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postFork, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   const db = getDb();

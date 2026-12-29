@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { RATE_LIMIT_POLICIES } from "@branchink/core";
 import { getDb, isDatabaseConfigured, posts, reactions } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
@@ -15,6 +17,8 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in to appreciate posts." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.reactionToggle, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   const db = getDb();

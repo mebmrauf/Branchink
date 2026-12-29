@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { RATE_LIMIT_POLICIES } from "@branchink/core";
 import { getDb, isDatabaseConfigured, posts, reports } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 const reportPostSchema = z.object({
@@ -21,6 +23,8 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in to submit a report." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.reportSubmit, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   let body: unknown;
