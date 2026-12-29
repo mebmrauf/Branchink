@@ -20,7 +20,7 @@ export function MarkdownEditor() {
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [snapshots, setSnapshots] = useState(1);
   const [minutes, setMinutes] = useState(1);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ kind: "ok" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const startedAt = useRef(Date.now());
@@ -42,7 +42,7 @@ export function MarkdownEditor() {
 
   async function handleImageUpload(file: File) {
     setBusy(true);
-    setMessage("Uploading image...");
+    setStatus({ kind: "info", text: "Uploading image..." });
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
     const sig = (await sigRes.json()) as {
       error?: string;
@@ -56,12 +56,12 @@ export function MarkdownEditor() {
     };
     if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
       setBusy(false);
-      setMessage(sig.error ?? "Image upload unavailable.");
+      setStatus({ kind: "error", text: sig.error ?? "Image upload unavailable." });
       return;
     }
     if (sig.maxBytes && file.size > sig.maxBytes) {
       setBusy(false);
-      setMessage("Image must be 5 MB or smaller.");
+      setStatus({ kind: "error", text: "Image must be 5 MB or smaller." });
       return;
     }
     const formData = new FormData();
@@ -76,17 +76,17 @@ export function MarkdownEditor() {
     const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
     setBusy(false);
     if (!uploadRes.ok || !uploadData.secure_url) {
-      setMessage(uploadData.error?.message ?? "Image upload failed.");
+      setStatus({ kind: "error", text: uploadData.error?.message ?? "Image upload failed." });
       return;
     }
     setContentMd((prev) => `${prev}\n\n![${file.name.replace(/\.[^.]+$/, "")}](${uploadData.secure_url})`);
-    setMessage("Image uploaded and inserted into Markdown.");
+    setStatus({ kind: "ok", text: "Image uploaded and inserted into Markdown." });
   }
 
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setMessage(null);
+    setStatus(null);
 
     const res = await fetch("/api/posts", {
       method: "POST",
@@ -107,7 +107,7 @@ export function MarkdownEditor() {
     setBusy(false);
 
     if (!res.ok) {
-      setMessage(data.error ?? "Failed to publish post.");
+      setStatus({ kind: "error", text: data.error ?? "Failed to publish post." });
       return;
     }
     if (data.slug) router.push(`/posts/${data.slug}`);
@@ -169,9 +169,17 @@ export function MarkdownEditor() {
         </div>
       </div>
 
-      {message ? (
-        <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-xs text-[#b45309] dark:border-[#92400e] dark:bg-[#451a03]/40 dark:text-[#fcd34d]">
-          {message}
+      {status ? (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
+            status.kind === "error"
+              ? "border-[#fecdd3] bg-[#fff1f2] text-[#be123c] dark:border-[#7f1d1d] dark:bg-[#4c0519]/40 dark:text-[#fecdd3]"
+              : status.kind === "ok"
+              ? "border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]"
+              : "border-[#e2e5ea] bg-white text-[#4b5563] dark:border-[#2a3441] dark:bg-[#121820] dark:text-[#cbd5e1]"
+          }`}
+        >
+          {status.text}
         </div>
       ) : null}
 
@@ -201,23 +209,23 @@ export function MarkdownEditor() {
           className="w-full resize-none overflow-hidden border-b border-[#e5e7eb] bg-transparent pb-3 text-sm leading-relaxed text-[#4b5563] placeholder:text-[#9ca3af] focus:border-[#0f766e] focus:outline-none dark:border-[#222c38] dark:text-[#cbd5e1] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf]"
         />
 
-        <div className="grid grid-cols-1 gap-3.5 text-xs sm:grid-cols-2">
-          <label className="block space-y-1.5">
+        <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+          <label className="flex flex-col gap-2">
             <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Tags (comma-separated)</span>
             <input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. architecture, security, guides"
-              className="min-h-[40px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
+              className="min-h-[42px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20"
             />
           </label>
-          <label className="block space-y-1.5">
+          <label className="flex flex-col gap-2">
             <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Freshness Stamp (stack tested on)</span>
             <input
               value={freshness}
               onChange={(e) => setFreshness(e.target.value)}
               placeholder="e.g. Next.js 16, Postgres 17"
-              className="min-h-[40px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
+              className="min-h-[42px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20"
             />
           </label>
         </div>
@@ -225,7 +233,7 @@ export function MarkdownEditor() {
         {/* Side-by-side on desktop, tabbed on mobile/tablet */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className={tab === "write" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
+            <div className="mb-2 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
               Markdown Source
             </div>
             <textarea
@@ -238,7 +246,7 @@ export function MarkdownEditor() {
           </div>
 
           <div className={tab === "preview" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
+            <div className="mb-2 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
               Live Preview
             </div>
             <div

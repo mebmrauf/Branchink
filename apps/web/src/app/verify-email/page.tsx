@@ -33,10 +33,10 @@ export default async function VerifyEmailPage({
   return (
     <div className="mx-auto max-w-md px-5 py-16">
       <Card className="p-8 text-center">
-        <h1 className="text-xl font-bold text-stone-900 dark:text-[#f7f5f0]">
+        <h1 className="bk-serif text-2xl font-bold tracking-tight text-[#111827] dark:text-[#f3f4f6]">
           {ok ? "Email Verified" : "Verification Issue"}
         </h1>
-        <p className="mt-2 text-sm text-stone-600 dark:text-[#c5ccd4]">{statusText}</p>
+        <p className="mt-2 text-sm text-[#4b5563] dark:text-[#94a3b8]">{statusText}</p>
         <div className="mt-6">
           <Link href="/">
             <Button variant="primary">Go to BranchInk</Button>

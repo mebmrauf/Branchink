@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <span className="font-semibold text-[#cbd5e1]">Email</span>
             <input
               type="email"
@@ -64,7 +64,7 @@ export default function AdminLoginPage() {
               className="min-h-[44px] w-full rounded-xl border border-[#2a3441] bg-[#0b0f14] px-3.5 py-2 text-sm text-[#f3f4f6] placeholder:text-[#64748b] transition-colors focus:border-[#2dd4bf] focus:outline-none focus:ring-2 focus:ring-[#2dd4bf]/20"
             />
           </label>
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <span className="font-semibold text-[#cbd5e1]">Password</span>
             <input
               type="password"

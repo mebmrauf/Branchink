@@ -259,7 +259,7 @@ export function ProfileEditor({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Display name</span>
               <input
                 value={name}
@@ -268,7 +268,7 @@ export function ProfileEditor({
                 className={inputClass}
               />
             </label>
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Username</span>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6b7280] dark:text-[#94a3b8]">
@@ -285,7 +285,7 @@ export function ProfileEditor({
             </label>
           </div>
 
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Email address</span>
               <Badge tone={emailVerified ? "pine" : "ochre"}>
@@ -310,7 +310,7 @@ export function ProfileEditor({
             )}
           </label>
 
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Short bio</span>
               <span className="font-mono text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
@@ -357,7 +357,7 @@ export function ProfileEditor({
         </p>
         <form onSubmit={handlePasswordSave} className="mt-4 space-y-4">
           {passwordSet ? (
-            <label className="block space-y-1.5 text-xs sm:max-w-sm">
+            <label className="flex flex-col gap-2 text-xs sm:max-w-sm">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
               <input
                 type="password"
@@ -370,7 +370,7 @@ export function ProfileEditor({
             </label>
           ) : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">New password</span>
               <input
                 type="password"
@@ -382,7 +382,7 @@ export function ProfileEditor({
                 className={inputClass}
               />
             </label>
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Confirm new password</span>
               <input
                 type="password"
@@ -440,7 +440,7 @@ export function ProfileEditor({
             ) : null}
             <div className={`grid grid-cols-1 gap-4 ${passwordSet ? "sm:grid-cols-2" : ""}`}>
               {passwordSet ? (
-                <label className="block space-y-1.5 text-xs">
+                <label className="flex flex-col gap-2 text-xs">
                   <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
                   <input
                     type="password"
@@ -452,7 +452,7 @@ export function ProfileEditor({
                   />
                 </label>
               ) : null}
-              <label className="block space-y-1.5 text-xs">
+              <label className="flex flex-col gap-2 text-xs">
                 <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Type DELETE to confirm</span>
                 <input
                   value={deleteConfirm}

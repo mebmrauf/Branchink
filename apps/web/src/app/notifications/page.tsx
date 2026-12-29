@@ -20,10 +20,10 @@ export default async function NotificationsPage() {
   return (
     <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-6">
       <div>
-        <h1 className="bk-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] dark:text-[#f7f5f0]">
+        <h1 className="bk-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f3f4f6]">
           Notifications
         </h1>
-        <p className="mt-1 text-sm text-[#52524e] dark:text-[#c5ccd4]">
+        <p className="mt-1 text-sm text-[#4b5563] dark:text-[#94a3b8]">
           Patches, reviews, comments, forks, and new followers.
         </p>
       </div>
