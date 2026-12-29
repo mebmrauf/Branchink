@@ -30,6 +30,7 @@ type PostFeedRow = {
   post: typeof posts.$inferSelect;
   authorHandle: string;
   authorName: string;
+  authorImageUrl?: string | null;
 };
 
 /**
@@ -109,7 +110,7 @@ async function hydrateFeedRows(rows: PostFeedRow[]): Promise<LivingPostDTO[]> {
   const forkRevNumbers = new Map(forkRevRows.map((r) => [r.id, r.editionNumber]));
   const revByPost = new Map(revRows.map((r) => [r.postId, r]));
 
-  return rows.map(({ post, authorHandle, authorName }) => {
+  return rows.map(({ post, authorHandle, authorName, authorImageUrl }) => {
     const rev = revByPost.get(post.id);
     const revisions: PostRevisionDTO[] = rev
       ? [
@@ -148,6 +149,7 @@ async function hydrateFeedRows(rows: PostFeedRow[]): Promise<LivingPostDTO[]> {
       status: post.status,
       authorHandle,
       authorName,
+      authorImageUrl: authorImageUrl ?? null,
       editionCount: post.editionCount,
       currentRevisionId: post.currentRevisionId ?? rev?.id ?? "",
       tags: tagRows.filter((t) => t.postId === post.id).map((t) => t.name),
@@ -216,6 +218,7 @@ export async function listLivingPosts(options?: {
       post: posts,
       authorHandle: users.handle,
       authorName: users.name,
+      authorImageUrl: users.imageKey,
     })
     .from(posts)
     .innerJoin(users, eq(posts.authorId, users.id))
@@ -534,6 +537,7 @@ export async function searchLivingPosts(
       post: posts,
       authorHandle: users.handle,
       authorName: users.name,
+      authorImageUrl: users.imageKey,
     })
     .from(posts)
     .innerJoin(users, eq(posts.authorId, users.id))
@@ -575,6 +579,8 @@ export async function getAuthorProfile(
         name: first.authorName,
         bio: "Sample author profile for preview mode.",
         imageUrl: null,
+        readmeMd: "",
+        readmeHtml: "",
         createdAt: first.publishedAt,
         viewerIsFollowing: false,
         stats: {
@@ -600,6 +606,7 @@ export async function getAuthorProfile(
         post: posts,
         authorHandle: users.handle,
         authorName: users.name,
+        authorImageUrl: users.imageKey,
       })
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
@@ -646,6 +653,8 @@ export async function getAuthorProfile(
       name: userRow.name,
       bio: userRow.bio,
       imageUrl: userRow.imageKey,
+      readmeMd: userRow.profileReadmeMd,
+      readmeHtml: userRow.profileReadmeHtml,
       createdAt: userRow.createdAt.toISOString(),
       viewerIsFollowing: viewerFollowRows.length > 0,
       stats: {
@@ -668,6 +677,7 @@ export async function listBookmarkedPostsForUser(userId: string): Promise<Living
       post: posts,
       authorHandle: users.handle,
       authorName: users.name,
+      authorImageUrl: users.imageKey,
     })
     .from(bookmarks)
     .innerJoin(posts, eq(bookmarks.postId, posts.id))

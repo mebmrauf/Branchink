@@ -24,9 +24,18 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
           <Link
             href={`/u/${post.authorHandle}`}
             aria-label={`View profile for ${post.authorName}`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#99f6e4] bg-[#f0fdfa] text-xs font-bold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e] dark:text-[#5eead4]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#99f6e4] bg-[#f0fdfa] text-xs font-bold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e] dark:text-[#5eead4]"
           >
-            {post.authorName.slice(0, 1).toUpperCase()}
+            {post.authorImageUrl ? (
+              <img
+                src={post.authorImageUrl}
+                alt={post.authorName}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              post.authorName.slice(0, 1).toUpperCase()
+            )}
           </Link>
           <div className="min-w-0 leading-tight">
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs">

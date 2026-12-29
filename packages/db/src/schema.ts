@@ -34,6 +34,8 @@ export const users = pgTable(
     passwordHash: text("password_hash"),
     bio: text("bio").notNull().default(""),
     imageKey: text("image_key"),
+    profileReadmeMd: text("profile_readme_md").notNull().default(""),
+    profileReadmeHtml: text("profile_readme_html").notNull().default(""),
     role: userRoleEnum("role").notNull().default("author"),
     status: userStatusEnum("status").notNull().default("active"),
     trustTier: trustTierEnum("trust_tier").notNull().default("new"),

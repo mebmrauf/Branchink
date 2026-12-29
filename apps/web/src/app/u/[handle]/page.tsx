@@ -10,6 +10,7 @@ import { ArrowLeftIcon } from "@/components/Icons";
 import { PostCard } from "@/components/PostCard";
 import { ProfileClient } from "@/components/ProfileClient";
 import { ProfileEditor } from "@/components/ProfileEditor";
+import { ProfileReadmeCard } from "@/components/ProfileReadmeCard";
 import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -141,6 +142,14 @@ export default async function AuthorProfilePage({
           ))}
         </dl>
       </Card>
+
+      <ProfileReadmeCard
+        handle={profile.handle}
+        isOwnProfile={isOwnProfile}
+        canEdit={isOwnProfile && mode === "neon"}
+        initialMd={profile.readmeMd}
+        initialHtml={profile.readmeHtml}
+      />
 
       <ProfileClient
         isOwnProfile={isOwnProfile && mode === "neon"}

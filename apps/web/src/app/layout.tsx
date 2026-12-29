@@ -100,6 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Navbar
           userEmail={session?.email ?? null}
           userHandle={session?.handle ?? null}
+          userImageUrl={session?.imageUrl ?? null}
           unreadCount={unreadCount}
         />
         {session && session.emailVerified === false ? (

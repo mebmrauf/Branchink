@@ -110,3 +110,7 @@ export const setOrChangePasswordSchema = z.object({
   currentPassword: z.string().max(128).optional(),
   newPassword: passwordSchema,
 });
+
+export const updateProfileReadmeSchema = z.object({
+  readmeMd: z.string().max(15_000, "Profile README must be 15,000 characters or fewer."),
+});
