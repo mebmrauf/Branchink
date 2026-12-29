@@ -119,6 +119,7 @@ npm run build:cf:admin
 
 ## Documentation
 
+- [Cloudflare Workers Deployment](docs/deployment.md)
 - [Design System & Brand Guide](docs/design-system.md)
 - [Architecture & Scaling](docs/architecture.md)
 - [Security & Threat Model](docs/security.md)

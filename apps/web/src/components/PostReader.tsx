@@ -92,6 +92,20 @@ export function PostReader({
     router.refresh();
   }
 
+  async function handleReportPost() {
+    const reason = window.prompt("Why are you reporting this post? (Sent to Admin Console)");
+    if (!reason || reason.trim().length < 5) return;
+    setBusy(true);
+    const res = await fetch(`/api/posts/${post.slug}/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: reason.trim() }),
+    });
+    const data = (await res.json()) as { message?: string; error?: string };
+    setBusy(false);
+    setFeedback(res.ok ? data.message ?? "Report submitted." : data.error ?? "Could not submit report.");
+  }
+
   async function handleFork() {
     setBusy(true);
     setFeedback(null);
@@ -242,6 +256,11 @@ export function PostReader({
               <Button variant="primary" size="sm" disabled={busy} onClick={handleFork}>
                 Fork ({post.forkCount})
               </Button>
+              {currentUserHandle && !isAuthor ? (
+                <Button variant="ghost" size="sm" disabled={busy} onClick={handleReportPost}>
+                  Report
+                </Button>
+              ) : null}
             </div>
           </div>
 

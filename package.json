@@ -14,6 +14,8 @@
     "build": "npm run build --workspace=@branchink/web && npm run build --workspace=@branchink/admin",
     "build:cf:web": "npm run build:cf --workspace=@branchink/web",
     "build:cf:admin": "npm run build:cf --workspace=@branchink/admin",
+    "deploy:cf:web": "npm run build:cf:web && wrangler deploy --config apps/web/wrangler.jsonc",
+    "deploy:cf:admin": "npm run build:cf:admin && wrangler deploy --config apps/admin/wrangler.jsonc",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test packages/core/test/*.test.ts",
     "db:generate": "npm run db:generate --workspace=@branchink/db",
