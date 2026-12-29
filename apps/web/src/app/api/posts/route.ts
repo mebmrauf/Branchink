@@ -13,10 +13,29 @@ import { listLivingPosts } from "@/lib/posts";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
-export async function GET() {
-  const data = await listLivingPosts();
+export async function GET(request: NextRequest) {
+  const feedParam = request.nextUrl.searchParams.get("feed");
+  const cursor = request.nextUrl.searchParams.get("cursor") ?? undefined;
+  const feed = feedParam === "following" ? "following" : "all";
+  const session = feed === "following" ? await getCurrentWebSession() : null;
+
+  if (feed === "following" && !session) {
+    return NextResponse.json(
+      { posts: [], nextCursor: null, mode: "neon", requiresAuth: true },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+
+  const data = await listLivingPosts({
+    cursor,
+    feed,
+    viewerUserId: session?.sub,
+  });
   return NextResponse.json(data, {
-    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    headers: {
+      "Cache-Control":
+        feed === "following" ? "private, no-store" : "public, s-maxage=60, stale-while-revalidate=300",
+    },
   });
 }
 

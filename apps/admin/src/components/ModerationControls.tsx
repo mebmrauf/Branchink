@@ -8,6 +8,7 @@ export function ModerationActionButton({
   targetId,
   label,
   tone = "neutral",
+  onSuccess,
 }: {
   action:
     | "remove_post"
@@ -20,6 +21,7 @@ export function ModerationActionButton({
   targetId: string;
   label: string;
   tone?: "neutral" | "danger" | "pine";
+  onSuccess?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -45,7 +47,8 @@ export function ModerationActionButton({
     if (res.ok) {
       setOpen(false);
       setReason("");
-      router.refresh();
+      if (onSuccess) onSuccess();
+      else router.refresh();
     } else {
       const data = (await res.json()) as { error?: string };
       setError(data.error ?? "Moderation action failed.");

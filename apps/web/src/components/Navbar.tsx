@@ -64,7 +64,15 @@ export function Navbar({
         </div>
 
         {/* Desktop quick search bar */}
-        <form action="/search" method="GET" className="hidden lg:flex flex-1 max-w-xs items-center">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const q = String(fd.get("q") ?? "").trim();
+            router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+          }}
+          className="hidden lg:flex flex-1 max-w-xs items-center"
+        >
           <div className="relative w-full">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7280] dark:text-[#64748b]" />
             <input
