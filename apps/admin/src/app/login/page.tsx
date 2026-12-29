@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
     setBusy(false);
 
     if (!res.ok) {
-      setError(data.error ?? "Login failed.");
+      setError(data.error ?? "Sign in failed.");
       return;
     }
 
@@ -34,52 +34,54 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
-      <div className="w-full max-w-sm rounded-xl border border-[#252e38] bg-[#171d23] p-6 sm:p-7">
-        <div className="mb-6">
+    <main className="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6">
+      <div className="w-full max-w-sm rounded-2xl border border-[#222c38] bg-[#121820] p-7 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+        <div className="mb-7">
           <Logo inverted subtitle="Admin Console" />
         </div>
 
-        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Sign In</h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#9aa4ae]">
-          Enter your administrator email and password.
+        <h1 className="bk-heading text-xl font-bold text-[#f3f4f6]">Sign in</h1>
+        <p className="mt-1 text-xs leading-relaxed text-[#94a3b8]">
+          Use your administrator email and password to continue.
         </p>
 
         {error ? (
-          <div className="mt-4 rounded-lg border border-[#7f1d1d] bg-[#2a1216] px-3 py-2 text-xs text-[#fecdd3]">
+          <div className="mt-4 rounded-xl border border-[#7f1d1d] bg-[#4c0519]/40 px-3.5 py-2.5 text-xs text-[#fecdd3]">
             {error}
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-          <label className="block space-y-1 text-xs">
-            <span className="font-medium text-[#c5ccd4]">Admin Email</span>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <label className="block space-y-1.5 text-xs">
+            <span className="font-semibold text-[#cbd5e1]">Email</span>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="w-full min-h-[42px] rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-2 text-sm text-[#e7e5e0] focus:border-[#14b8a6] focus:outline-none"
+              placeholder="admin@example.com"
+              className="min-h-[44px] w-full rounded-xl border border-[#2a3441] bg-[#0b0f14] px-3.5 py-2 text-sm text-[#f3f4f6] placeholder:text-[#64748b] transition-colors focus:border-[#2dd4bf] focus:outline-none focus:ring-2 focus:ring-[#2dd4bf]/20"
             />
           </label>
-          <label className="block space-y-1 text-xs">
-            <span className="font-medium text-[#c5ccd4]">Password</span>
+          <label className="block space-y-1.5 text-xs">
+            <span className="font-semibold text-[#cbd5e1]">Password</span>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
-              className="w-full min-h-[42px] rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-2 text-sm text-[#e7e5e0] focus:border-[#14b8a6] focus:outline-none"
+              placeholder="••••••••"
+              className="min-h-[44px] w-full rounded-xl border border-[#2a3441] bg-[#0b0f14] px-3.5 py-2 text-sm text-[#f3f4f6] placeholder:text-[#64748b] transition-colors focus:border-[#2dd4bf] focus:outline-none focus:ring-2 focus:ring-[#2dd4bf]/20"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="min-h-[42px] w-full rounded-lg bg-[#134e4a] py-2.5 text-sm font-medium text-[#f7f5f0] transition-colors hover:bg-[#0f766e] active:scale-[0.98] disabled:opacity-50"
+            className="min-h-[44px] w-full cursor-pointer rounded-xl bg-[#14b8a6] py-2.5 text-sm font-semibold text-[#042f2e] transition-all hover:bg-[#2dd4bf] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2dd4bf] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121820] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? "Verifying..." : "Sign in to Admin Console"}
+            {busy ? "Signing in..." : "Sign in"}
           </button>
         </form>
       </div>

@@ -13,23 +13,23 @@ export function AdminHeader({ email, publicSiteUrl }: { email: string; publicSit
   }
 
   return (
-    <header className="border-b border-[#252e38] bg-[#171d23]">
+    <header className="sticky top-0 z-30 border-b border-[#222c38] bg-[#0b0f14]/90 backdrop-blur-md">
       <div className="bk-container flex min-h-16 flex-wrap items-center justify-between gap-3 py-2.5">
         <Logo inverted subtitle="Admin Console" />
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="hidden md:inline max-w-[200px] truncate text-xs text-[#9aa4ae]">{email}</span>
+          <span className="hidden md:inline max-w-[220px] truncate text-xs text-[#94a3b8]">{email}</span>
           {publicSiteUrl ? (
             <a
               href={publicSiteUrl}
-              className="text-xs font-medium text-[#2dd4bf] hover:underline"
+              className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#2dd4bf] transition-colors hover:bg-[#042f2e]"
             >
-              Public site ↗
+              Open site ↗
             </a>
           ) : null}
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[36px] rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs font-medium text-[#e7e5e0] transition-colors hover:bg-[#1d252e]"
+            className="min-h-[36px] cursor-pointer rounded-xl border border-[#2a3441] bg-[#161e27] px-3.5 py-1.5 text-xs font-semibold text-[#f3f4f6] transition-colors hover:bg-[#1e2936]"
           >
             Sign out
           </button>

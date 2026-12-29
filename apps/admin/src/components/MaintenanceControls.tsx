@@ -54,14 +54,14 @@ export function MaintenanceControls({
   }
 
   return (
-    <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+    <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#f7f5f0]">Email Outbox &amp; Maintenance</h2>
-          <p className="mt-1 text-xs text-[#9aa4ae] tabular-nums">
-            Pending: <strong className="text-[#fde68a]">{pendingEmails}</strong> · Failed:{" "}
-            <strong className="text-[#fecdd3]">{failedEmails}</strong> · Sent:{" "}
-            <strong className="text-[#99f6e4]">{sentEmails}</strong>
+          <h2 className="text-sm font-bold text-[#f3f4f6]">Email Queue &amp; Cleanup</h2>
+          <p className="mt-1 text-xs text-[#94a3b8] tabular-nums">
+            Pending: <strong className="text-[#fcd34d]">{pendingEmails}</strong> · Failed:{" "}
+            <strong className="text-[#fda4af]">{failedEmails}</strong> · Sent:{" "}
+            <strong className="text-[#5eead4]">{sentEmails}</strong>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -69,21 +69,21 @@ export function MaintenanceControls({
             type="button"
             disabled={busy !== null}
             onClick={() => void trigger("retry_outbox")}
-            className="rounded-lg border border-[#134e4a] bg-[#0f2927] px-3 py-1.5 text-xs font-medium text-[#99f6e4] hover:bg-[#134e4a] disabled:opacity-50"
+            className="min-h-[36px] cursor-pointer rounded-xl border border-[#115e59] bg-[#042f2e] px-3.5 py-1.5 text-xs font-semibold text-[#5eead4] transition-colors hover:bg-[#0f766e] hover:text-white disabled:opacity-50"
           >
-            {busy === "retry_outbox" ? "Retrying..." : "Retry queued emails"}
+            {busy === "retry_outbox" ? "Retrying..." : "Retry emails"}
           </button>
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => void trigger("cleanup_expired")}
-            className="rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs font-medium text-[#e7e5e0] hover:bg-[#1d252e] disabled:opacity-50"
+            className="min-h-[36px] cursor-pointer rounded-xl border border-[#2a3441] bg-[#161e27] px-3.5 py-1.5 text-xs font-semibold text-[#f3f4f6] transition-colors hover:bg-[#1e2936] disabled:opacity-50"
           >
-            {busy === "cleanup_expired" ? "Cleaning..." : "Purge expired rows"}
+            {busy === "cleanup_expired" ? "Cleaning..." : "Clean expired data"}
           </button>
         </div>
       </div>
-      {note ? <p className="mt-2.5 text-xs text-[#2dd4bf]">{note}</p> : null}
+      {note ? <p className="mt-3 text-xs text-[#5eead4]">{note}</p> : null}
     </section>
   );
 }

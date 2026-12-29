@@ -44,17 +44,17 @@ export function ModerationActionButton({
 
   const classes =
     tone === "danger"
-      ? "border-[#7f1d1d] bg-[#2a1216] text-[#fecdd3] hover:bg-[#3f1920]"
+      ? "border-[#9f1239] bg-[#4c0519]/40 text-[#fda4af] hover:bg-[#881337] hover:text-white"
       : tone === "pine"
-      ? "border-[#134e4a] bg-[#0f2927] text-[#99f6e4] hover:bg-[#134e4a]"
-      : "border-[#2f3a47] bg-[#101418] text-[#c5ccd4] hover:bg-[#1d252e]";
+      ? "border-[#115e59] bg-[#042f2e]/70 text-[#5eead4] hover:bg-[#0f766e] hover:text-white"
+      : "border-[#2a3441] bg-[#161e27] text-[#cbd5e1] hover:bg-[#1e2936] hover:text-[#f3f4f6]";
 
   return (
     <button
       type="button"
       disabled={busy}
       onClick={runAction}
-      className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${classes}`}
+      className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${classes}`}
     >
       {busy ? "..." : label}
     </button>

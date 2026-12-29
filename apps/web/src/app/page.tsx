@@ -333,22 +333,6 @@ export default async function HomePage({
               </ul>
             </Card>
           ) : null}
-
-          <Card className="p-5 bg-[#f0fdfa]/60 border-[#99f6e4] dark:bg-[#042f2e]/40 dark:border-[#115e59]">
-            <h3 className="text-sm font-bold text-[#111827] dark:text-[#f3f4f6]">
-              Start your first living post
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-              Share a public guide, a followers-only update, or a private draft. Keep every earlier
-              version readable.
-            </p>
-            <Link href="/write" className="mt-4 block">
-              <Button size="sm" className="w-full">
-                <PenIcon className="h-3.5 w-3.5" />
-                Start writing
-              </Button>
-            </Link>
-          </Card>
         </aside>
       </div>
     </div>
