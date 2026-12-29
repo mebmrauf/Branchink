@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import type { AuthorProfileDTO, CommentDTO, LivingPostDTO, PatchDTO, PostRevisionDTO } from "@branchink/core";
+import { getAppLimits, type AuthorProfileDTO, type CommentDTO, type LivingPostDTO, type PatchDTO, type PostRevisionDTO } from "@branchink/core";
 import {
   comments,
   DEMO_POSTS,
@@ -25,6 +25,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
     return { posts: DEMO_POSTS, mode: "demo" };
   }
 
+  const limits = getAppLimits();
   const db = getDb();
   const rows = await db
     .select({
@@ -36,7 +37,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
     .innerJoin(users, eq(posts.authorId, users.id))
     .where(eq(posts.status, "published"))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
-    .limit(30);
+    .limit(limits.feedQuery);
 
   if (rows.length === 0) return { posts: [], mode: "neon" };
 
@@ -153,8 +154,8 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
 /**
  * Returns the most-used published topic tags, hard-capped so topic bars never grow unbounded.
  */
-export async function listTopTags(limit = 8): Promise<Array<{ name: string; count: number }>> {
-  const safeLimit = Math.max(1, Math.min(limit, 40));
+export async function listTopTags(limit = getAppLimits().homeTopics): Promise<Array<{ name: string; count: number }>> {
+  const safeLimit = Math.max(1, Math.min(limit, getAppLimits().searchTopics));
   if (!isDatabaseConfigured()) {
     const counts = new Map<string, number>();
     for (const post of DEMO_POSTS) {
@@ -201,6 +202,7 @@ export async function getLivingPostBySlug(
 
   if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
 
+  const limits = getAppLimits();
   const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows] = await Promise.all([
     db
       .select({ rev: postRevisions, authorHandle: users.handle, authorName: users.name })
@@ -213,7 +215,8 @@ export async function getLivingPostBySlug(
       .from(patches)
       .innerJoin(users, eq(patches.authorId, users.id))
       .where(eq(patches.postId, row.post.id))
-      .orderBy(desc(patches.createdAt)),
+      .orderBy(desc(patches.createdAt))
+      .limit(limits.patchesPerPost),
     db
       .select({ handle: users.handle, name: users.name })
       .from(postCoauthors)
@@ -234,7 +237,8 @@ export async function getLivingPostBySlug(
       })
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
-      .where(eq(posts.forkedFromPostId, row.post.id)),
+      .where(eq(posts.forkedFromPostId, row.post.id))
+      .limit(limits.forksPerPost),
     db
       .select({
         comment: comments,
@@ -245,7 +249,8 @@ export async function getLivingPostBySlug(
       .from(comments)
       .innerJoin(users, eq(comments.authorId, users.id))
       .where(and(eq(comments.postId, row.post.id), eq(comments.status, "visible")))
-      .orderBy(asc(comments.createdAt)),
+      .orderBy(asc(comments.createdAt))
+      .limit(limits.commentsPerPost),
     viewerUserId
       ? db
           .select()

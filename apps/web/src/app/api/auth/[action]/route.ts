@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import {
+  getPublicAppUrl,
   hashPassword,
   loginSchema,
   randomTokenHex,
@@ -17,7 +18,7 @@ const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 
 function dbMissingResponse() {
   return NextResponse.json(
-    { error: "DATABASE_URL is not configured yet. Add your Neon Singapore URL to .env and run `npm run db:push`." },
+    { error: "Service is temporarily unavailable. Please try again later." },
     { status: 503 }
   );
 }
@@ -148,11 +149,11 @@ export async function POST(
       expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
     });
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const appUrl = getPublicAppUrl();
     const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
     const emailResult = await sendVerificationEmail({
       apiKey: process.env.RESEND_API_KEY ?? "",
-      from: process.env.RESEND_FROM_EMAIL ?? "Branchink <no-reply@bmrauf.me>",
+      from: process.env.RESEND_FROM_EMAIL ?? "",
       to: parsed.data.email,
       name: parsed.data.name,
       verifyUrl,
@@ -164,7 +165,7 @@ export async function POST(
         emailSent: emailResult.ok,
         message: emailResult.ok
           ? "Account created! Check your inbox to verify your email."
-          : "Account created. Configure RESEND_API_KEY to send verification emails.",
+          : "Account created. Verification email could not be sent right now.",
       },
       { status: 201 }
     );

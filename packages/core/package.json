@@ -13,7 +13,8 @@
     "./email": "./src/email.ts",
     "./turnstile": "./src/turnstile.ts",
     "./types": "./src/types.ts",
-    "./cloudinary": "./src/cloudinary.ts"
+    "./cloudinary": "./src/cloudinary.ts",
+    "./config": "./src/config.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -1,20 +1,19 @@
 import Link from "next/link";
 import { Badge, Button, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
+import { getAppLimits } from "@branchink/core";
 import { listLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
-const HOME_TOPICS_CAP = 8;
-const HOME_POSTS_CAP = 20;
-
 export default async function HomePage() {
+  const limits = getAppLimits();
   const [{ posts: allPosts, mode }, topTags] = await Promise.all([
     listLivingPosts(),
-    listTopTags(HOME_TOPICS_CAP),
+    listTopTags(limits.homeTopics),
   ]);
-  const posts = allPosts.slice(0, HOME_POSTS_CAP);
-  const hasMorePosts = allPosts.length > HOME_POSTS_CAP;
+  const posts = allPosts.slice(0, limits.homePosts);
+  const hasMorePosts = allPosts.length > limits.homePosts;
 
   const totalEditions = allPosts.reduce((acc, p) => acc + p.editionCount, 0);
   const totalPatches = allPosts.reduce((acc, p) => acc + p.patchCount, 0);
@@ -136,8 +135,7 @@ export default async function HomePage() {
 
       {mode === "demo" ? (
         <div className="mt-6 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs leading-relaxed text-[#9a3412]">
-          <strong>Preview dataset active.</strong> Connect Neon <code className="font-mono">DATABASE_URL</code> in{" "}
-          <code className="font-mono">.env</code> and run <code className="font-mono">npm run db:push</code> to publish live posts.
+          <strong>Preview mode active.</strong> Showing read-only sample posts.
         </div>
       ) : null}
 

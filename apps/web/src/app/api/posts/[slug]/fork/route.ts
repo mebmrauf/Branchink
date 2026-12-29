@@ -9,7 +9,7 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Preview mode: configure DATABASE_URL to fork posts." }, { status: 503 });
+    return NextResponse.json({ error: "Forking is temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();

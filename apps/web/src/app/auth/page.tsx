@@ -141,7 +141,7 @@ export default function AuthPage() {
         </form>
 
         <p className="mt-5 text-center text-[11px] text-[#73706a]">
-          GitHub and Google OAuth (free tiers) enable automatically once added to <code className="font-mono">.env</code>.
+          Your account credentials are protected with salted cryptographic hashing.
         </p>
       </Card>
     </div>

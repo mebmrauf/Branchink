@@ -179,8 +179,7 @@ export function PostReader({
 
       {isDemo ? (
         <div className="mt-3 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-2.5 text-xs text-[#9a3412]">
-          Preview mode: sample living post. Connect <code className="font-mono">DATABASE_URL</code> in{" "}
-          <code className="font-mono">.env</code> to save new editions, patches, and forks to Neon Postgres.
+          Preview mode: showing a read-only sample post.
         </div>
       ) : null}
 

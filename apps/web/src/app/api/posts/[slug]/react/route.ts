@@ -8,7 +8,7 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "DATABASE_URL is not configured yet." }, { status: 503 });
+    return NextResponse.json({ error: "Reactions are temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();

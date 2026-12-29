@@ -19,7 +19,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
-      { error: "Preview mode: add DATABASE_URL to .env and run `npm run db:push` to publish real posts." },
+      { error: "Publishing is temporarily unavailable." },
       { status: 503 }
     );
   }

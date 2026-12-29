@@ -15,7 +15,7 @@ export async function POST() {
 
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(
-      { error: "Cloudinary is not configured yet. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to .env." },
+      { error: "Image uploads are temporarily unavailable." },
       { status: 503 }
     );
   }

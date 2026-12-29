@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { getPublicAppUrl } from "@branchink/core";
 import { listLivingPosts } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl = getPublicAppUrl();
   const { posts } = await listLivingPosts();
 
   return [
