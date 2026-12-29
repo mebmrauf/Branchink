@@ -38,13 +38,13 @@ export async function PATCH(request: NextRequest) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-  const folder = process.env.CLOUDINARY_FOLDER?.trim() || CLOUDINARY_DEFAULT_FOLDER;
+  const folder = CLOUDINARY_DEFAULT_FOLDER;
 
   let nextImageKey: string | null = null;
   if (parsed.data.imageKey) {
     if (!isValidCloudinaryImageUrl(parsed.data.imageKey, cloudName)) {
       return NextResponse.json(
-        { error: "Avatar URL must be a valid HTTPS Cloudinary image." },
+        { error: "Please upload a valid image." },
         { status: 400 }
       );
     }

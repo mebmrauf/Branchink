@@ -9,8 +9,8 @@ export function MarkdownEditor() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [tags, setTags] = useState("nextjs, postgres, cloudflare");
-  const [freshness, setFreshness] = useState("Next.js 16, Neon Postgres");
+  const [tags, setTags] = useState("");
+  const [freshness, setFreshness] = useState("");
   const [contentMd, setContentMd] = useState(
     `# Start with the honest problem\n\nExplain what broke, what you tried first, and what finally clicked.\n\n## Key Takeaway\n\n- Keep tutorials versioned.\n- Welcome community patches instead of burying fixes in comments.`
   );
@@ -39,7 +39,7 @@ export function MarkdownEditor() {
 
   async function handleImageUpload(file: File) {
     setBusy(true);
-    setMessage("Uploading image to Cloudinary (branchink folder)...");
+    setMessage("Uploading image...");
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
     const sig = (await sigRes.json()) as {
       error?: string;
@@ -73,11 +73,11 @@ export function MarkdownEditor() {
     const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
     setBusy(false);
     if (!uploadRes.ok || !uploadData.secure_url) {
-      setMessage(uploadData.error?.message ?? "Cloudinary upload failed.");
+      setMessage(uploadData.error?.message ?? "Image upload failed.");
       return;
     }
     setContentMd((prev) => `${prev}\n\n![${file.name.replace(/\.[^.]+$/, "")}](${uploadData.secure_url})`);
-    setMessage("Image uploaded to branchink folder and inserted into Markdown.");
+    setMessage("Image uploaded and inserted into Markdown.");
   }
 
   async function handlePublish(e: React.FormEvent) {
@@ -184,6 +184,7 @@ export function MarkdownEditor() {
             <input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
+              placeholder="e.g. architecture, security, guides"
               className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>
@@ -192,6 +193,7 @@ export function MarkdownEditor() {
             <input
               value={freshness}
               onChange={(e) => setFreshness(e.target.value)}
+              placeholder="e.g. Node 22, TypeScript 5"
               className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>

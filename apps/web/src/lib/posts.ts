@@ -154,7 +154,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
 /**
  * Returns the most-used published topic tags, hard-capped so topic bars never grow unbounded.
  */
-export async function listTopTags(limit = getAppLimits().homeTopics): Promise<Array<{ name: string; count: number }>> {
+export async function listTopTags(limit: number = getAppLimits().homeTopics): Promise<Array<{ name: string; count: number }>> {
   const safeLimit = Math.max(1, Math.min(limit, getAppLimits().searchTopics));
   if (!isDatabaseConfigured()) {
     const counts = new Map<string, number>();
@@ -418,7 +418,7 @@ export async function getAuthorProfile(
         id: `demo-user-${first.authorHandle}`,
         handle: first.authorHandle,
         name: first.authorName,
-        bio: "Sample author profile. Connect Neon PostgreSQL to customize bio and upload a Cloudinary avatar.",
+        bio: "Sample author profile for preview mode.",
         imageUrl: null,
         createdAt: first.publishedAt,
         stats: {

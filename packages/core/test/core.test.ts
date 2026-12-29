@@ -148,13 +148,11 @@ describe("cloudinary signed uploads", () => {
 });
 
 describe("centralized app limits", () => {
-  it("reads env overrides and clamps values to safe hard maximums", () => {
-    const defaults = getAppLimits({});
-    assert.equal(defaults.homeTopics, 8);
-    assert.equal(defaults.searchTopics, 12);
-    const custom = getAppLimits({ LIMIT_HOME_TOPICS: "999", LIMIT_SEARCH_TOPICS: "6", LIMIT_SEARCH_RESULTS: "-5" });
-    assert.equal(custom.homeTopics, 12);
-    assert.equal(custom.searchTopics, 6);
-    assert.equal(custom.searchResults, 20);
+  it("defines bounded defaults for topics, feeds, and discussions", () => {
+    const limits = getAppLimits();
+    assert.equal(limits.homeTopics, 8);
+    assert.equal(limits.searchTopics, 12);
+    assert.equal(limits.searchResults, 20);
+    assert.ok(limits.maxCommentDepth <= 6);
   });
 });

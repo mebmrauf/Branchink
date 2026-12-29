@@ -11,7 +11,7 @@ export async function POST() {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-  const folder = process.env.CLOUDINARY_FOLDER?.trim() || CLOUDINARY_DEFAULT_FOLDER;
+  const folder = CLOUDINARY_DEFAULT_FOLDER;
 
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(

@@ -87,7 +87,7 @@ export default async function SearchPage({
           Results ({posts.length})
         </span>
         <span className="font-mono text-[11px] text-[#73706a]">
-          {mode === "neon" ? "Neon PostgreSQL" : "Sample index"}
+          {mode === "neon" ? "Live index" : "Sample index"}
         </span>
       </div>
 

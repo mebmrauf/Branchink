@@ -120,7 +120,7 @@ export default async function AdminDashboardPage() {
             <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Immutable Audit Log</h2>
             {recentAudits.length === 0 ? (
               <p className="text-xs text-[#7c8794]">
-                Audit events appear here automatically once Neon is connected.
+                No audit events recorded yet.
               </p>
             ) : (
               <ul className="space-y-2.5 text-xs">

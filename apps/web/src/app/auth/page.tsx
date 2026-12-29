@@ -69,7 +69,7 @@ export default function AuthPage() {
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-[#52524e]">
           {mode === "register"
-            ? "Passwords require at least 8 characters. Verification email is sent via Resend."
+            ? "Passwords require at least 8 characters. We will email you a verification link."
             : "Sign in with your Branchink email and password."}
         </p>
 

@@ -80,7 +80,7 @@ export default async function HomePage() {
                   <Badge tone="ochre">v2</Badge>
                   <span className="font-semibold text-[#14181c]">Correction logged</span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#73706a]">Switched to request-scoped Neon client</p>
+                <p className="mt-0.5 text-[11px] text-[#73706a]">Switched to request-scoped database client</p>
               </div>
             </div>
 
@@ -98,7 +98,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-[#e4e0d8] bg-[#f7f5f0] px-4 py-2 text-[11px] text-[#52524e]">
-            <span>Immutable CDN-cached URLs</span>
+            <span>Permanent Edition URLs</span>
             <span className="font-mono text-[#134e4a]">1 fork lineage</span>
           </div>
         </Card>
@@ -147,13 +147,13 @@ export default async function HomePage() {
               Recent Editions
             </h2>
             <span className="font-mono text-[11px] text-[#73706a]">
-              {mode === "neon" ? "Neon Singapore" : "Sample index"}
+              {mode === "neon" ? "Live index" : "Sample index"}
             </span>
           </div>
 
           {posts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-10 text-center">
-              <h3 className="bk-serif text-xl font-bold text-[#14181c]">Your Neon index is ready.</h3>
+              <h3 className="bk-serif text-xl font-bold text-[#14181c]">No living posts yet.</h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-[#52524e]">
                 Create an account and publish the first Edition v1. Every edit after that stays
                 transparent, diffable, and open to community patches.
@@ -217,10 +217,10 @@ export default async function HomePage() {
 
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
-              Built For Scale
+              Open &amp; Verifiable
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#52524e]">
-              Next.js 16 App Router, Neon PostgreSQL (Singapore), Cloudinary media storage, Cloudflare Workers, and an isolated Admin Console.
+              Every published Edition carries a content fingerprint, stays readable in plain Markdown, and keeps its full revision history.
             </p>
           </div>
         </aside>

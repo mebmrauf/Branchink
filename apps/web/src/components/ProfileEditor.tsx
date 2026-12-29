@@ -22,7 +22,7 @@ export function ProfileEditor({
 
   async function handleAvatarUpload(file: File) {
     setBusy(true);
-    setStatus("Requesting Cloudinary upload signature...");
+    setStatus("Preparing upload...");
 
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
     const sig = (await sigRes.json()) as {
@@ -61,7 +61,7 @@ export function ProfileEditor({
     setBusy(false);
 
     if (!uploadRes.ok || !uploadData.secure_url) {
-      setStatus(uploadData.error?.message ?? "Cloudinary upload failed.");
+      setStatus(uploadData.error?.message ?? "Image upload failed.");
       return;
     }
 
@@ -86,7 +86,7 @@ export function ProfileEditor({
     }
     setStatus(
       data.deletedPreviousImage
-        ? "Profile saved and previous image deleted from Cloudinary."
+        ? "Profile saved and previous avatar removed."
         : "Profile saved."
     );
     router.refresh();
@@ -107,7 +107,7 @@ export function ProfileEditor({
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-[#52524e]">Avatar (Cloudinary branchink folder)</span>
+            <span className="font-medium text-[#52524e]">Profile Photo (JPG, PNG, WebP, GIF)</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
