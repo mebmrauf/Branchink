@@ -1,5 +1,12 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { getAppLimits, type AuthorProfileDTO, type CommentDTO, type LivingPostDTO, type PatchDTO, type PostRevisionDTO } from "@branchink/core";
+import { and, asc, desc, eq, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import {
+  getAppLimits,
+  type AuthorProfileDTO,
+  type CommentDTO,
+  type LivingPostDTO,
+  type PatchDTO,
+  type PostRevisionDTO,
+} from "@branchink/core";
 import {
   comments,
   DEMO_POSTS,
@@ -16,50 +23,56 @@ import {
   users,
 } from "@branchink/db";
 
+type PostFeedRow = {
+  post: typeof posts.$inferSelect;
+  authorHandle: string;
+  authorName: string;
+};
+
 /**
- * Loads the public living-posts feed.
- * Gracefully falls back to clearly marked read-only demo posts when DATABASE_URL is unset.
+ * Hydrates a bounded page of post rows into LivingPostDTOs without fetching
+ * full Markdown bodies or older revision payloads (keeps feed queries lean at scale).
  */
-export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
-  if (!isDatabaseConfigured()) {
-    return { posts: DEMO_POSTS, mode: "demo" };
-  }
-
-  const limits = getAppLimits();
+async function hydrateFeedRows(rows: PostFeedRow[]): Promise<LivingPostDTO[]> {
+  if (rows.length === 0) return [];
   const db = getDb();
-  const rows = await db
-    .select({
-      post: posts,
-      authorHandle: users.handle,
-      authorName: users.name,
-    })
-    .from(posts)
-    .innerJoin(users, eq(posts.authorId, users.id))
-    .where(eq(posts.status, "published"))
-    .orderBy(desc(posts.publishedAt), desc(posts.id))
-    .limit(limits.feedQuery);
-
-  if (rows.length === 0) return { posts: [], mode: "neon" };
-
   const postIds = rows.map((r) => r.post.id);
-  const revRows = await db
-    .select({ rev: postRevisions, authorHandle: users.handle, authorName: users.name })
-    .from(postRevisions)
-    .innerJoin(users, eq(postRevisions.authorId, users.id))
-    .where(inArray(postRevisions.postId, postIds))
-    .orderBy(postRevisions.editionNumber);
+  const currentRevIds = rows
+    .map((r) => r.post.currentRevisionId)
+    .filter((id): id is string => Boolean(id));
 
-  const tagRows = await db
-    .select({ postId: postTags.postId, name: tags.name })
-    .from(postTags)
-    .innerJoin(tags, eq(postTags.tagId, tags.id))
-    .where(inArray(postTags.postId, postIds));
-
-  const coauthorRows = await db
-    .select({ postId: postCoauthors.postId, handle: users.handle, name: users.name })
-    .from(postCoauthors)
-    .innerJoin(users, eq(postCoauthors.userId, users.id))
-    .where(inArray(postCoauthors.postId, postIds));
+  const [revRows, tagRows, coauthorRows] = await Promise.all([
+    currentRevIds.length > 0
+      ? db
+          .select({
+            id: postRevisions.id,
+            postId: postRevisions.postId,
+            editionNumber: postRevisions.editionNumber,
+            title: postRevisions.title,
+            summary: postRevisions.summary,
+            changeNote: postRevisions.changeNote,
+            isMistakeCorrection: postRevisions.isMistakeCorrection,
+            contentSha256: postRevisions.contentSha256,
+            createdAt: postRevisions.createdAt,
+            sourcePatchId: postRevisions.sourcePatchId,
+            authorHandle: users.handle,
+            authorName: users.name,
+          })
+          .from(postRevisions)
+          .innerJoin(users, eq(postRevisions.authorId, users.id))
+          .where(inArray(postRevisions.id, currentRevIds))
+      : Promise.resolve([]),
+    db
+      .select({ postId: postTags.postId, name: tags.name })
+      .from(postTags)
+      .innerJoin(tags, eq(postTags.tagId, tags.id))
+      .where(inArray(postTags.postId, postIds)),
+    db
+      .select({ postId: postCoauthors.postId, handle: users.handle, name: users.name })
+      .from(postCoauthors)
+      .innerJoin(users, eq(postCoauthors.userId, users.id))
+      .where(inArray(postCoauthors.postId, postIds)),
+  ]);
 
   const forkParentIds = Array.from(
     new Set(rows.map((r) => r.post.forkedFromPostId).filter((id): id is string => Boolean(id)))
@@ -67,54 +80,62 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
   const forkRevIds = Array.from(
     new Set(rows.map((r) => r.post.forkedFromRevisionId).filter((id): id is string => Boolean(id)))
   );
-  const parentMeta = new Map<string, { slug: string; authorHandle: string; editionNumber: number; title: string }>();
-  const forkRevNumbers = new Map<string, number>();
-  if (forkRevIds.length > 0) {
-    const rRows = await db
-      .select({ id: postRevisions.id, editionNumber: postRevisions.editionNumber })
-      .from(postRevisions)
-      .where(inArray(postRevisions.id, forkRevIds));
-    for (const r of rRows) forkRevNumbers.set(r.id, r.editionNumber);
-  }
-  if (forkParentIds.length > 0) {
-    const pRows = await db
-      .select({
-        id: posts.id,
-        slug: posts.slug,
-        editionCount: posts.editionCount,
-        authorHandle: users.handle,
-      })
-      .from(posts)
-      .innerJoin(users, eq(posts.authorId, users.id))
-      .where(inArray(posts.id, forkParentIds));
-    for (const p of pRows) {
-      parentMeta.set(p.id, { slug: p.slug, authorHandle: p.authorHandle, editionNumber: p.editionCount, title: p.slug });
-    }
-  }
 
-  const mapped: LivingPostDTO[] = rows.map(({ post, authorHandle, authorName }) => {
-    const revisions: PostRevisionDTO[] = revRows
-      .filter((r) => r.rev.postId === post.id)
-      .map((r) => ({
-        id: r.rev.id,
-        editionNumber: r.rev.editionNumber,
-        title: r.rev.title,
-        summary: r.rev.summary,
-        contentMd: r.rev.contentMd,
-        changeNote: r.rev.changeNote,
-        isMistakeCorrection: r.rev.isMistakeCorrection,
-        authorHandle: r.authorHandle,
-        authorName: r.authorName,
-        contentSha256: r.rev.contentSha256,
-        createdAt: r.rev.createdAt.toISOString(),
-        sourcePatchId: r.rev.sourcePatchId,
-      }));
+  const [parentRows, forkRevRows] = await Promise.all([
+    forkParentIds.length > 0
+      ? db
+          .select({
+            id: posts.id,
+            slug: posts.slug,
+            editionCount: posts.editionCount,
+            authorHandle: users.handle,
+          })
+          .from(posts)
+          .innerJoin(users, eq(posts.authorId, users.id))
+          .where(inArray(posts.id, forkParentIds))
+      : Promise.resolve([]),
+    forkRevIds.length > 0
+      ? db
+          .select({ id: postRevisions.id, editionNumber: postRevisions.editionNumber })
+          .from(postRevisions)
+          .where(inArray(postRevisions.id, forkRevIds))
+      : Promise.resolve([]),
+  ]);
+
+  const parentMeta = new Map(parentRows.map((p) => [p.id, p]));
+  const forkRevNumbers = new Map(forkRevRows.map((r) => [r.id, r.editionNumber]));
+  const revByPost = new Map(revRows.map((r) => [r.postId, r]));
+
+  return rows.map(({ post, authorHandle, authorName }) => {
+    const rev = revByPost.get(post.id);
+    const revisions: PostRevisionDTO[] = rev
+      ? [
+          {
+            id: rev.id,
+            editionNumber: rev.editionNumber,
+            title: rev.title,
+            summary: rev.summary,
+            contentMd: "",
+            changeNote: rev.changeNote,
+            isMistakeCorrection: rev.isMistakeCorrection,
+            authorHandle: rev.authorHandle,
+            authorName: rev.authorName,
+            contentSha256: rev.contentSha256,
+            createdAt: rev.createdAt.toISOString(),
+            sourcePatchId: rev.sourcePatchId,
+          },
+        ]
+      : [];
 
     const baseParent = post.forkedFromPostId ? parentMeta.get(post.forkedFromPostId) ?? null : null;
     const parent = baseParent
       ? {
-          ...baseParent,
-          editionNumber: (post.forkedFromRevisionId ? forkRevNumbers.get(post.forkedFromRevisionId) : undefined) ?? baseParent.editionNumber,
+          slug: baseParent.slug,
+          title: baseParent.slug,
+          authorHandle: baseParent.authorHandle,
+          editionNumber:
+            (post.forkedFromRevisionId ? forkRevNumbers.get(post.forkedFromRevisionId) : undefined) ??
+            baseParent.editionCount,
         }
       : null;
 
@@ -125,7 +146,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
       authorHandle,
       authorName,
       editionCount: post.editionCount,
-      currentRevisionId: post.currentRevisionId ?? revisions.at(-1)?.id ?? "",
+      currentRevisionId: post.currentRevisionId ?? rev?.id ?? "",
       tags: tagRows.filter((t) => t.postId === post.id).map((t) => t.name),
       freshnessStack: post.freshnessStack ?? [],
       lastVerifiedAt: post.lastVerifiedAt.toISOString(),
@@ -147,8 +168,65 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
       updatedAt: post.updatedAt.toISOString(),
     };
   });
+}
 
-  return { posts: mapped, mode: "neon" };
+function parseCursor(cursor?: string): { publishedAt: Date; id: string } | null {
+  if (!cursor) return null;
+  const sep = cursor.lastIndexOf("|");
+  if (sep <= 0) return null;
+  const dateStr = cursor.slice(0, sep);
+  const id = cursor.slice(sep + 1);
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime()) || !id || id.length > 128) return null;
+  return { publishedAt: d, id };
+}
+
+/**
+ * Keyset-paginated public feed backed by `posts_feed_idx (published_at, id)`.
+ * Never uses OFFSET, so page depth stays O(log N) even at millions of posts.
+ */
+export async function listLivingPosts(options?: {
+  cursor?: string;
+  limit?: number;
+}): Promise<{ posts: LivingPostDTO[]; nextCursor: string | null; mode: "neon" | "demo" }> {
+  if (!isDatabaseConfigured()) {
+    return { posts: DEMO_POSTS, nextCursor: null, mode: "demo" };
+  }
+
+  const limits = getAppLimits();
+  const pageSize = Math.max(1, Math.min(options?.limit ?? limits.homePosts, limits.feedQuery));
+  const parsedCursor = parseCursor(options?.cursor);
+  const db = getDb();
+
+  const whereClause = parsedCursor
+    ? and(
+        eq(posts.status, "published"),
+        or(
+          lt(posts.publishedAt, parsedCursor.publishedAt),
+          and(eq(posts.publishedAt, parsedCursor.publishedAt), lt(posts.id, parsedCursor.id))
+        )
+      )
+    : eq(posts.status, "published");
+
+  const rows = await db
+    .select({
+      post: posts,
+      authorHandle: users.handle,
+      authorName: users.name,
+    })
+    .from(posts)
+    .innerJoin(users, eq(posts.authorId, users.id))
+    .where(whereClause)
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(pageSize + 1);
+
+  const hasMore = rows.length > pageSize;
+  const slice = hasMore ? rows.slice(0, pageSize) : rows;
+  const mapped = await hydrateFeedRows(slice);
+  const last = slice.at(-1)?.post;
+  const nextCursor = hasMore && last ? `${last.publishedAt.toISOString()}|${last.id}` : null;
+
+  return { posts: mapped, nextCursor, mode: "neon" };
 }
 
 /**
@@ -168,7 +246,7 @@ export async function listTopTags(limit: number = getAppLimits().homeTopics): Pr
   }
 
   const db = getDb();
-  const rows = await db
+  return db
     .select({
       name: tags.name,
       count: sql<number>`count(*)::int`,
@@ -180,8 +258,6 @@ export async function listTopTags(limit: number = getAppLimits().homeTopics): Pr
     .groupBy(tags.name)
     .orderBy(desc(sql`count(*)`), asc(tags.name))
     .limit(safeLimit);
-
-  return rows;
 }
 
 export async function getLivingPostBySlug(
@@ -372,36 +448,80 @@ export async function getLivingPostBySlug(
   };
 }
 
+/**
+ * Direct SQL search across ALL published posts (never capped to the newest 30 in JS).
+ */
 export async function searchLivingPosts(
   query: string,
   tag?: string
 ): Promise<{ posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
-  const { posts: allPosts, mode } = await listLivingPosts();
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const t = tag?.trim().toLowerCase() ?? "";
 
-  const filtered = allPosts.filter((post) => {
-    const latest = post.revisions.at(-1);
-    if (!latest) return false;
-    const matchesTag = !t || post.tags.some((item) => item.toLowerCase() === t);
-    if (!matchesTag) return false;
-    if (!q) return true;
-    const haystack = [
-      latest.title,
-      latest.summary,
-      post.authorHandle,
-      post.authorName,
-      ...post.tags,
-      ...post.freshnessStack,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(q);
-  });
+  if (!isDatabaseConfigured()) {
+    const qLower = q.toLowerCase();
+    const filtered = DEMO_POSTS.filter((post) => {
+      const latest = post.revisions.at(-1);
+      if (!latest) return false;
+      const matchesTag = !t || post.tags.some((item) => item.toLowerCase() === t);
+      if (!matchesTag) return false;
+      if (!qLower) return true;
+      const haystack = [latest.title, latest.summary, post.authorHandle, post.authorName, ...post.tags, ...post.freshnessStack]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(qLower);
+    });
+    return { posts: filtered, mode: "demo" };
+  }
 
-  return { posts: filtered, mode };
+  const limits = getAppLimits();
+  const db = getDb();
+  const pattern = `%${q}%`;
+
+  const conditions = [eq(posts.status, "published")];
+  if (t) {
+    conditions.push(
+      sql`EXISTS (
+        SELECT 1 FROM ${postTags} pt
+        INNER JOIN ${tags} tg ON tg.id = pt.tag_id
+        WHERE pt.post_id = ${posts.id} AND lower(tg.name) = ${t}
+      )`
+    );
+  }
+  if (q) {
+    const searchCond = or(
+      ilike(postRevisions.title, pattern),
+      ilike(postRevisions.summary, pattern),
+      ilike(users.handle, pattern),
+      ilike(users.name, pattern),
+      sql`EXISTS (
+        SELECT 1 FROM ${postTags} pt
+        INNER JOIN ${tags} tg ON tg.id = pt.tag_id
+        WHERE pt.post_id = ${posts.id} AND tg.name ILIKE ${pattern}
+      )`
+    );
+    if (searchCond) conditions.push(searchCond);
+  }
+
+  const rows = await db
+    .select({
+      post: posts,
+      authorHandle: users.handle,
+      authorName: users.name,
+    })
+    .from(posts)
+    .innerJoin(users, eq(posts.authorId, users.id))
+    .innerJoin(postRevisions, eq(posts.currentRevisionId, postRevisions.id))
+    .where(and(...conditions))
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(limits.searchResults + 1);
+
+  return { posts: await hydrateFeedRows(rows), mode: "neon" };
 }
 
+/**
+ * Queries the author's published posts and SQL aggregate stats directly (works at any scale).
+ */
 export async function getAuthorProfile(
   handle: string
 ): Promise<{ profile: AuthorProfileDTO | null; posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
@@ -431,15 +551,38 @@ export async function getAuthorProfile(
     };
   }
 
+  const limits = getAppLimits();
   const db = getDb();
   const [userRow] = await db.select().from(users).where(eq(users.handle, normalized)).limit(1);
   if (!userRow) return { profile: null, posts: [], mode: "neon" };
 
-  const [{ posts: allPosts }, coauthRows] = await Promise.all([
-    listLivingPosts(),
-    db.select().from(postCoauthors).where(eq(postCoauthors.userId, userRow.id)),
+  const [postRows, [agg], [coauthCount]] = await Promise.all([
+    db
+      .select({
+        post: posts,
+        authorHandle: users.handle,
+        authorName: users.name,
+      })
+      .from(posts)
+      .innerJoin(users, eq(posts.authorId, users.id))
+      .where(and(eq(posts.authorId, userRow.id), eq(posts.status, "published")))
+      .orderBy(desc(posts.publishedAt), desc(posts.id))
+      .limit(limits.homePosts),
+    db
+      .select({
+        postCount: sql<number>`count(*)::int`,
+        editionTotal: sql<number>`coalesce(sum(${posts.editionCount}), 0)::int`,
+        forkTotal: sql<number>`count(*) filter (where ${posts.forkedFromPostId} is not null)::int`,
+      })
+      .from(posts)
+      .where(and(eq(posts.authorId, userRow.id), eq(posts.status, "published"))),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(postCoauthors)
+      .where(eq(postCoauthors.userId, userRow.id)),
   ]);
-  const authoredPosts = allPosts.filter((p) => p.authorHandle === userRow.handle);
+
+  const authoredPosts = await hydrateFeedRows(postRows);
 
   return {
     mode: "neon",
@@ -452,10 +595,10 @@ export async function getAuthorProfile(
       imageUrl: userRow.imageKey,
       createdAt: userRow.createdAt.toISOString(),
       stats: {
-        posts: authoredPosts.length,
-        editions: authoredPosts.reduce((sum, p) => sum + p.editionCount, 0),
-        coauthoredPatches: coauthRows.length,
-        forksCreated: authoredPosts.filter((p) => p.forkedFrom !== null).length,
+        posts: agg?.postCount ?? 0,
+        editions: agg?.editionTotal ?? 0,
+        coauthoredPatches: coauthCount?.count ?? 0,
+        forksCreated: agg?.forkTotal ?? 0,
       },
     },
   };

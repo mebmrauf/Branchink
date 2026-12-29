@@ -6,21 +6,25 @@ import { listLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cursor?: string }>;
+}) {
+  const { cursor } = await searchParams;
   const limits = getAppLimits();
-  const [{ posts: allPosts, mode }, topTags] = await Promise.all([
-    listLivingPosts(),
+  const [{ posts, nextCursor, mode }, topTags] = await Promise.all([
+    listLivingPosts({ cursor, limit: limits.homePosts }),
     listTopTags(limits.homeTopics),
   ]);
-  const posts = allPosts.slice(0, limits.homePosts);
-  const hasMorePosts = allPosts.length > limits.homePosts;
+  const hasMorePosts = Boolean(nextCursor);
 
-  const totalEditions = allPosts.reduce((acc, p) => acc + p.editionCount, 0);
-  const totalPatches = allPosts.reduce((acc, p) => acc + p.patchCount, 0);
-  const totalForks = allPosts.reduce((acc, p) => acc + p.forkCount, 0);
+  const totalEditions = posts.reduce((acc, p) => acc + p.editionCount, 0);
+  const totalPatches = posts.reduce((acc, p) => acc + p.patchCount, 0);
+  const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <div className="bk-container py-[clamp(1.75rem,3vw,3rem)]">
       {/* Modern editorial two-column masthead */}
       <section className="grid grid-cols-1 items-center gap-8 border-b border-[#e4e0d8] pb-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-12 dark:border-[#252e38]">
         <div>
@@ -140,7 +144,7 @@ export default async function HomePage() {
       ) : null}
 
       {/* Main feed + editorial rail */}
-      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
         <section className="min-w-0">
           <div className="mb-4 flex items-center justify-between border-b border-[#14181c] pb-2 dark:border-[#2f3a47]">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:text-[#f7f5f0]">
@@ -172,10 +176,21 @@ export default async function HomePage() {
               {posts.map((post) => (
                 <PostCard key={post.id} post={post} />
               ))}
-              {hasMorePosts ? (
+              {hasMorePosts && nextCursor ? (
+                <div className="mt-6 flex items-center justify-center gap-3">
+                  {cursor ? (
+                    <Link href="/">
+                      <Button variant="ghost" size="sm">← Latest</Button>
+                    </Link>
+                  ) : null}
+                  <Link href={`/?cursor=${encodeURIComponent(nextCursor)}`}>
+                    <Button variant="secondary" size="sm">Older editions →</Button>
+                  </Link>
+                </div>
+              ) : cursor ? (
                 <div className="mt-6 text-center">
-                  <Link href="/search">
-                    <Button variant="secondary" size="sm">Browse all living posts →</Button>
+                  <Link href="/">
+                    <Button variant="ghost" size="sm">← Back to latest</Button>
                   </Link>
                 </div>
               ) : null}

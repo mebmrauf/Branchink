@@ -15,7 +15,7 @@ export function Navbar({ userEmail, userHandle }: { userEmail: string | null; us
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#e4e0d8] bg-[#f7f5f0]/95 backdrop-blur dark:border-[#252e38] dark:bg-[#101418]/95">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <div className="bk-container flex h-16 items-center justify-between gap-2">
         <Link
           href="/"
           className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#134e4a] focus-visible:ring-offset-2 dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#101418]"

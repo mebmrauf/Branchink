@@ -28,7 +28,7 @@ export default async function SearchPage({
   const hasMoreResults = matchedPosts.length > limits.searchResults;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-6">
+    <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-6">
       <div>
         <h1 className="bk-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] dark:text-[#f7f5f0]">
           Search Living Posts

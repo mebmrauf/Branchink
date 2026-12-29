@@ -169,7 +169,7 @@ export function PostReader({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+    <div className="bk-container py-[clamp(1.5rem,2.8vw,2.5rem)]">
       <Link
         href="/"
         className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]"
@@ -192,7 +192,7 @@ export function PostReader({
         </div>
       ) : null}
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12 items-start">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:gap-12 items-start">
         {/* Main Article Column */}
         <article className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
