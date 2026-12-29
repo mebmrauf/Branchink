@@ -7,9 +7,11 @@ import type { PostVisibility } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 import { VisibilitySelect } from "./VisibilitySelect";
 import {
+  ACCEPTED_IMAGE_INPUT,
   describeOptimization,
   optimizeImageForUpload,
   POST_IMAGE_OPTIMIZE,
+  uploadImageToCloudinary,
 } from "@/lib/image-optimize";
 
 export function MarkdownEditor() {
@@ -30,6 +32,18 @@ export function MarkdownEditor() {
 
   const startedAt = useRef(Date.now());
   const lastContentLen = useRef(contentMd.length);
+  const pendingImagesRef = useRef<Map<string, { file: File; alt: string; summary: string }>>(new Map());
+  const [pendingVersion, setPendingVersion] = useState(0);
+
+  useEffect(() => {
+    const map = pendingImagesRef.current;
+    return () => {
+      for (const blobUrl of map.keys()) {
+        URL.revokeObjectURL(blobUrl);
+      }
+      map.clear();
+    };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -43,7 +57,23 @@ export function MarkdownEditor() {
     return () => clearInterval(interval);
   }, [contentMd.length]);
 
-  const previewHtml = useMemo(() => renderSafeMarkdownHtml(contentMd), [contentMd]);
+  const previewHtml = useMemo(() => {
+    // Keep public markdown renderer strict (HTTPS/HTTP only) by mapping local blob URLs
+    // exclusively inside the editor preview via safe sentinels.
+    void pendingVersion;
+    const entries = Array.from(pendingImagesRef.current.keys());
+    let safeMd = contentMd;
+    entries.forEach((blobUrl, idx) => {
+      if (safeMd.includes(blobUrl)) {
+        safeMd = safeMd.split(blobUrl).join(`https://local-preview.invalid/${idx}`);
+      }
+    });
+    let html = renderSafeMarkdownHtml(safeMd);
+    entries.forEach((blobUrl, idx) => {
+      html = html.split(`https://local-preview.invalid/${idx}`).join(blobUrl);
+    });
+    return html;
+  }, [contentMd, pendingVersion]);
 
   async function handleImageUpload(file: File) {
     setBusy(true);
@@ -61,48 +91,16 @@ export function MarkdownEditor() {
       return;
     }
 
-    setStatus({ kind: "info", text: "Uploading image..." });
-    const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
-    const sig = (await sigRes.json()) as {
-      error?: string;
-      uploadUrl?: string;
-      apiKey?: string;
-      timestamp?: number;
-      folder?: string;
-      allowedFormats?: string;
-      signature?: string;
-      maxBytes?: number;
-    };
-    if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
-      setBusy(false);
-      setStatus({ kind: "error", text: sig.error ?? "Image upload unavailable." });
-      return;
-    }
-    if (sig.maxBytes && optimized.file.size > sig.maxBytes) {
-      setBusy(false);
-      setStatus({ kind: "error", text: "Optimized image must be 5 MB or smaller." });
-      return;
-    }
-    const formData = new FormData();
-    formData.append("file", optimized.file);
-    formData.append("api_key", sig.apiKey ?? "");
-    formData.append("timestamp", String(sig.timestamp ?? ""));
-    formData.append("folder", sig.folder ?? "branchink");
-    formData.append("allowed_formats", sig.allowedFormats ?? "jpg,jpeg,png,webp,gif");
-    formData.append("signature", sig.signature);
-
-    const uploadRes = await fetch(sig.uploadUrl, { method: "POST", body: formData });
-    const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
-    setBusy(false);
-    if (!uploadRes.ok || !uploadData.secure_url) {
-      setStatus({ kind: "error", text: uploadData.error?.message ?? "Image upload failed." });
-      return;
-    }
+    const blobUrl = URL.createObjectURL(optimized.file);
     const alt = file.name.replace(/\.[^.]+$/, "") || "image";
-    setContentMd((prev) => `${prev}\n\n![${alt}](${uploadData.secure_url})`);
+    const summary = describeOptimization(optimized);
+    pendingImagesRef.current.set(blobUrl, { file: optimized.file, alt, summary });
+    setPendingVersion((v) => v + 1);
+    setContentMd((prev) => `${prev}\n\n![${alt}](${blobUrl})`);
+    setBusy(false);
     setStatus({
       kind: "ok",
-      text: `Image uploaded (${describeOptimization(optimized)}) and inserted into Markdown.`,
+      text: `Image ready (${summary}). It will upload when you publish.`,
     });
   }
 
@@ -111,13 +109,44 @@ export function MarkdownEditor() {
     setBusy(true);
     setStatus(null);
 
+    let finalContentMd = contentMd;
+    const referencedPending = Array.from(pendingImagesRef.current.entries()).filter(([blobUrl]) =>
+      finalContentMd.includes(blobUrl)
+    );
+
+    if (referencedPending.length > 0) {
+      setStatus({
+        kind: "info",
+        text: `Uploading ${referencedPending.length} ${referencedPending.length === 1 ? "image" : "images"}...`,
+      });
+      try {
+        for (const [blobUrl, entry] of referencedPending) {
+          const secureUrl = await uploadImageToCloudinary(entry.file);
+          finalContentMd = finalContentMd.split(blobUrl).join(secureUrl);
+          pendingImagesRef.current.delete(blobUrl);
+          URL.revokeObjectURL(blobUrl);
+        }
+        setContentMd(finalContentMd);
+        setPendingVersion((v) => v + 1);
+      } catch (err) {
+        setContentMd(finalContentMd);
+        setPendingVersion((v) => v + 1);
+        setBusy(false);
+        setStatus({
+          kind: "error",
+          text: err instanceof Error ? err.message : "Image upload failed.",
+        });
+        return;
+      }
+    }
+
     const res = await fetch("/api/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
         summary,
-        contentMd,
+        contentMd: finalContentMd,
         visibility,
         tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
         freshnessStack: freshness.split(",").map((t) => t.trim()).filter(Boolean),
@@ -158,7 +187,7 @@ export function MarkdownEditor() {
             <input
               type="file"
               disabled={busy}
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={ACCEPTED_IMAGE_INPUT}
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];

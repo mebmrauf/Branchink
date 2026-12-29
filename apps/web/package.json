@@ -14,6 +14,7 @@
     "@branchink/db": "*",
     "@branchink/ui": "*",
     "drizzle-orm": "^0.45.0",
+    "heic-to": "^1.6.7",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

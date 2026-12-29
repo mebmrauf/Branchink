@@ -1,13 +1,15 @@
 /**
- * Browser-side image optimization before uploading to Cloudinary.
+ * Browser-side image optimization and deferred Cloudinary upload helper.
  *
- * - Converts JPEG, PNG, and oversized WebP images to WebP (preserving alpha).
+ * - Accepts JPG, PNG, WebP, GIF, and HEIC/HEIF (iPhone/macOS photos).
+ * - Decodes HEIC/HEIF natively where supported (e.g. Safari) and lazy-loads
+ *   `heic-to/next` only when native decoding fails (Chrome, Firefox, Edge).
+ * - Converts JPEG, PNG, HEIC/HEIF, and oversized WebP images to WebP
+ *   (preserving alpha transparency).
  * - Resizes down proportionally so images never exceed maxWidth/maxHeight
  *   (and never upscales smaller images).
  * - Steps down quality iteratively until under targetBytes when possible.
  * - Preserves GIFs untouched so animated GIFs keep animating.
- * - Never uploads a larger file than the original if the original already fits
- *   within dimensions and maxBytes.
  */
 
 export interface ImageOptimizeOptions {
@@ -26,9 +28,13 @@ export interface OptimizedImageResult {
   width: number;
   height: number;
   convertedToWebp: boolean;
+  convertedFromHeic: boolean;
   wasResized: boolean;
   keptOriginal: boolean;
 }
+
+export const ACCEPTED_IMAGE_INPUT =
+  "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif";
 
 export const POST_IMAGE_OPTIMIZE: ImageOptimizeOptions = {
   maxWidth: 1600,
@@ -53,7 +59,24 @@ const SUPPORTED_MIME_TYPES = new Set([
   "image/png",
   "image/webp",
   "image/gif",
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
 ]);
+
+const HEIC_MIME_TYPES = new Set([
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
+]);
+
+const HEIC_EXT_RE = /\.(heic|heif)$/i;
+
+export function isHeicLikeFile(file: File): boolean {
+  return HEIC_MIME_TYPES.has(file.type.toLowerCase()) || HEIC_EXT_RE.test(file.name);
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -94,9 +117,14 @@ function canvasToBlob(
   });
 }
 
-async function decodeImage(
-  file: File
-): Promise<{ width: number; height: number; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; close: () => void }> {
+type DecodedSource = {
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  close: () => void;
+};
+
+async function decodeWithBrowser(file: File): Promise<DecodedSource> {
   if (typeof createImageBitmap === "function") {
     const bitmap = await createImageBitmap(file);
     return {
@@ -127,19 +155,40 @@ async function decodeImage(
   }
 }
 
+async function decodeImage(file: File, isHeic: boolean): Promise<DecodedSource> {
+  try {
+    return await decodeWithBrowser(file);
+  } catch (nativeErr) {
+    if (!isHeic) throw nativeErr;
+  }
+
+  // Lazy-load the WASM HEIC/HEIF decoder only for browsers lacking native support.
+  const { heicTo } = await import("heic-to/next");
+  const bitmap = await heicTo({ blob: file, type: "bitmap" });
+  return {
+    width: bitmap.width,
+    height: bitmap.height,
+    draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+    close: () => bitmap.close(),
+  };
+}
+
 export async function optimizeImageForUpload(
   file: File,
   options: ImageOptimizeOptions
 ): Promise<OptimizedImageResult> {
-  if (!SUPPORTED_MIME_TYPES.has(file.type)) {
-    throw new Error("Please select a JPG, PNG, WebP, or GIF image.");
+  const mime = file.type.toLowerCase();
+  const isHeic = isHeicLikeFile(file);
+
+  if (!isHeic && !SUPPORTED_MIME_TYPES.has(mime)) {
+    throw new Error("Please select a JPG, PNG, WebP, GIF, or HEIC/HEIF image.");
   }
   if (file.size > options.maxInputBytes) {
     throw new Error(`Source image must be ${formatBytes(options.maxInputBytes)} or smaller.`);
   }
 
   // Keep GIFs untouched to preserve animation frames.
-  if (file.type === "image/gif") {
+  if (mime === "image/gif") {
     return {
       file,
       originalBytes: file.size,
@@ -147,12 +196,13 @@ export async function optimizeImageForUpload(
       width: 0,
       height: 0,
       convertedToWebp: false,
+      convertedFromHeic: false,
       wasResized: false,
       keptOriginal: true,
     };
   }
 
-  const decoded = await decodeImage(file);
+  const decoded = await decodeImage(file, isHeic);
   try {
     const { width, height, resized } = computeTargetDimensions(
       decoded.width,
@@ -162,7 +212,7 @@ export async function optimizeImageForUpload(
     );
 
     // Avoid pointless double-lossy re-encoding for already-small WebP images that fit bounds.
-    if (file.type === "image/webp" && !resized && file.size <= options.targetBytes) {
+    if (mime === "image/webp" && !resized && file.size <= options.targetBytes) {
       return {
         file,
         originalBytes: file.size,
@@ -170,6 +220,7 @@ export async function optimizeImageForUpload(
         width,
         height,
         convertedToWebp: false,
+        convertedFromHeic: false,
         wasResized: false,
         keptOriginal: true,
       };
@@ -221,6 +272,9 @@ export async function optimizeImageForUpload(
     }
 
     if (!bestBlob) {
+      if (isHeic) {
+        throw new Error("Could not convert HEIC/HEIF image in this browser.");
+      }
       return {
         file,
         originalBytes: file.size,
@@ -228,13 +282,14 @@ export async function optimizeImageForUpload(
         width: decoded.width,
         height: decoded.height,
         convertedToWebp: false,
+        convertedFromHeic: false,
         wasResized: false,
         keptOriginal: true,
       };
     }
 
-    // If re-encoding somehow made an already-fitting WebP bigger, keep original.
-    if (!resized && bestBlob.size >= file.size && file.type === "image/webp") {
+    // If re-encoding made an already-fitting WebP bigger, keep original.
+    if (!resized && bestBlob.size >= file.size && mime === "image/webp") {
       return {
         file,
         originalBytes: file.size,
@@ -242,13 +297,14 @@ export async function optimizeImageForUpload(
         width,
         height,
         convertedToWebp: false,
+        convertedFromHeic: false,
         wasResized: false,
         keptOriginal: true,
       };
     }
 
-    // For tiny JPEG/PNG files that already fit dimensions, prefer smaller WebP when helpful.
-    if (!resized && bestBlob.size >= file.size && file.size <= options.targetBytes && file.type !== "image/png") {
+    // For tiny JPEG files that already fit dimensions, keep the smaller original.
+    if (!isHeic && !resized && bestBlob.size >= file.size && file.size <= options.targetBytes && mime === "image/jpeg") {
       return {
         file,
         originalBytes: file.size,
@@ -256,6 +312,7 @@ export async function optimizeImageForUpload(
         width,
         height,
         convertedToWebp: false,
+        convertedFromHeic: false,
         wasResized: false,
         keptOriginal: true,
       };
@@ -273,6 +330,7 @@ export async function optimizeImageForUpload(
       width,
       height,
       convertedToWebp: targetMime === "image/webp",
+      convertedFromHeic: isHeic,
       wasResized: resized,
       keptOriginal: false,
     };
@@ -282,7 +340,48 @@ export async function optimizeImageForUpload(
 }
 
 /**
- * Formats a concise human-readable upload summary without technical jargon.
+ * Uploads a pre-optimized image directly to Cloudinary using a short-lived server signature.
+ */
+export async function uploadImageToCloudinary(file: File): Promise<string> {
+  const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
+  const sig = (await sigRes.json()) as {
+    error?: string;
+    uploadUrl?: string;
+    apiKey?: string;
+    timestamp?: number;
+    folder?: string;
+    allowedFormats?: string;
+    signature?: string;
+    maxBytes?: number;
+  };
+  if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
+    throw new Error(sig.error ?? "Image upload unavailable.");
+  }
+  if (sig.maxBytes && file.size > sig.maxBytes) {
+    throw new Error("Optimized image must be 5 MB or smaller.");
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("api_key", sig.apiKey ?? "");
+  formData.append("timestamp", String(sig.timestamp ?? ""));
+  formData.append("folder", sig.folder ?? "branchink");
+  formData.append("allowed_formats", sig.allowedFormats ?? "jpg,jpeg,png,webp,gif");
+  formData.append("signature", sig.signature);
+
+  const uploadRes = await fetch(sig.uploadUrl, { method: "POST", body: formData });
+  const uploadData = (await uploadRes.json()) as {
+    secure_url?: string;
+    error?: { message?: string };
+  };
+  if (!uploadRes.ok || !uploadData.secure_url) {
+    throw new Error(uploadData.error?.message ?? "Image upload failed.");
+  }
+  return uploadData.secure_url;
+}
+
+/**
+ * Formats a concise human-readable optimization summary.
  */
 export function describeOptimization(result: OptimizedImageResult): string {
   const before = formatBytes(result.originalBytes);
@@ -290,7 +389,11 @@ export function describeOptimization(result: OptimizedImageResult): string {
   if (result.keptOriginal) {
     return after;
   }
-  const tag = result.convertedToWebp ? "WebP, " : "";
+  const tag = result.convertedToWebp
+    ? result.convertedFromHeic
+      ? "HEIC to WebP, "
+      : "WebP, "
+    : "";
   if (result.optimizedBytes < result.originalBytes) {
     return `${tag}${before} to ${after}`;
   }

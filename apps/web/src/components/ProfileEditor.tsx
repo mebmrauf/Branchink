@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card } from "@branchink/ui";
 import { CheckCircleIcon } from "./Icons";
 import {
+  ACCEPTED_IMAGE_INPUT,
   AVATAR_IMAGE_OPTIMIZE,
   describeOptimization,
   optimizeImageForUpload,
+  uploadImageToCloudinary,
 } from "@/lib/image-optimize";
 
 export function ProfileEditor({
@@ -37,8 +39,33 @@ export function ProfileEditor({
   const [pendingEmail, setPendingEmail] = useState<string | null>(initialPendingEmail);
   const [bio, setBio] = useState(initialBio);
   const [imageUrl, setImageUrl] = useState<string | null>(initialImageUrl);
+  const [pendingAvatar, setPendingAvatar] = useState<{
+    file: File;
+    previewUrl: string;
+    summary: string;
+  } | null>(null);
+  const pendingPreviewRef = useRef<string | null>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (pendingPreviewRef.current) {
+        URL.revokeObjectURL(pendingPreviewRef.current);
+        pendingPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  function clearPendingAvatar() {
+    if (pendingPreviewRef.current) {
+      URL.revokeObjectURL(pendingPreviewRef.current);
+      pendingPreviewRef.current = null;
+    }
+    setPendingAvatar(null);
+  }
+
+  const displayedImageUrl = pendingAvatar?.previewUrl ?? imageUrl;
 
   const [passwordSet, setPasswordSet] = useState(hasPassword);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -72,53 +99,17 @@ export function ProfileEditor({
       return;
     }
 
-    setStatus({ kind: "ok", text: "Uploading photo..." });
-
-    const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
-    const sig = (await sigRes.json()) as {
-      error?: string;
-      uploadUrl?: string;
-      apiKey?: string;
-      timestamp?: number;
-      folder?: string;
-      allowedFormats?: string;
-      signature?: string;
-      maxBytes?: number;
-    };
-
-    if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
-      setBusy(false);
-      setStatus({ kind: "error", text: sig.error ?? "Upload unavailable." });
-      return;
+    if (pendingPreviewRef.current) {
+      URL.revokeObjectURL(pendingPreviewRef.current);
     }
-
-    if (sig.maxBytes && optimized.file.size > sig.maxBytes) {
-      setBusy(false);
-      setStatus({ kind: "error", text: "Optimized image must be 5 MB or smaller." });
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", optimized.file);
-    formData.append("api_key", sig.apiKey ?? "");
-    formData.append("timestamp", String(sig.timestamp ?? ""));
-    formData.append("folder", sig.folder ?? "branchink");
-    formData.append("allowed_formats", sig.allowedFormats ?? "jpg,jpeg,png,webp,gif");
-    formData.append("signature", sig.signature);
-
-    const uploadRes = await fetch(sig.uploadUrl, { method: "POST", body: formData });
-    const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
+    const previewUrl = URL.createObjectURL(optimized.file);
+    pendingPreviewRef.current = previewUrl;
+    const summary = describeOptimization(optimized);
+    setPendingAvatar({ file: optimized.file, previewUrl, summary });
     setBusy(false);
-
-    if (!uploadRes.ok || !uploadData.secure_url) {
-      setStatus({ kind: "error", text: uploadData.error?.message ?? "Image upload failed." });
-      return;
-    }
-
-    setImageUrl(uploadData.secure_url);
     setStatus({
       kind: "ok",
-      text: `Photo ready (${describeOptimization(optimized)}). Click Save changes to apply.`,
+      text: `Photo ready (${summary}). It will upload when you click Save changes.`,
     });
   }
 
@@ -126,10 +117,26 @@ export function ProfileEditor({
     e.preventDefault();
     setBusy(true);
     setStatus(null);
+
+    let nextImageUrl = imageUrl;
+    if (pendingAvatar) {
+      setStatus({ kind: "ok", text: "Uploading photo..." });
+      try {
+        nextImageUrl = await uploadImageToCloudinary(pendingAvatar.file);
+      } catch (err) {
+        setBusy(false);
+        setStatus({
+          kind: "error",
+          text: err instanceof Error ? err.message : "Image upload failed.",
+        });
+        return;
+      }
+    }
+
     const res = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, handle, email, bio, imageKey: imageUrl }),
+      body: JSON.stringify({ name, handle, email, bio, imageKey: nextImageUrl }),
     });
     const data = (await res.json()) as {
       error?: string;
@@ -140,9 +147,17 @@ export function ProfileEditor({
     };
     setBusy(false);
     if (!res.ok) {
+      if (pendingAvatar && nextImageUrl && nextImageUrl !== imageUrl) {
+        // Upload already succeeded; keep the uploaded URL so retrying save does not re-upload.
+        setImageUrl(nextImageUrl);
+        clearPendingAvatar();
+      }
       setStatus({ kind: "error", text: data.error ?? "Could not update profile." });
       return;
     }
+
+    setImageUrl(nextImageUrl);
+    clearPendingAvatar();
 
     const parts = ["Profile updated."];
     if (data.emailChangeRequested) {
@@ -229,9 +244,9 @@ export function ProfileEditor({
         <form onSubmit={handleSave} className="mt-5 space-y-5">
           {/* Avatar preview + clean upload button */}
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9f7] p-4 dark:border-[#222c38] dark:bg-[#0b0f14]">
-            {imageUrl ? (
+            {displayedImageUrl ? (
               <img
-                src={imageUrl}
+                src={displayedImageUrl}
                 alt={name || "Profile photo"}
                 referrerPolicy="no-referrer"
                 className="h-16 w-16 shrink-0 rounded-full border border-[#e5e7eb] object-cover dark:border-[#2a3441]"
@@ -246,11 +261,12 @@ export function ProfileEditor({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept={ACCEPTED_IMAGE_INPUT}
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) void handleAvatarUpload(file);
+                    e.target.value = "";
                   }}
                 />
                 <Button
@@ -262,20 +278,23 @@ export function ProfileEditor({
                 >
                   Change photo
                 </Button>
-                {imageUrl ? (
+                {displayedImageUrl ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     disabled={busy}
-                    onClick={() => setImageUrl(null)}
+                    onClick={() => {
+                      clearPendingAvatar();
+                      setImageUrl(null);
+                    }}
                   >
                     Remove
                   </Button>
                 ) : null}
               </div>
               <p className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
-                JPG, PNG, WebP, or GIF. Automatically resized and optimized to WebP. Click Save changes below to keep updates.
+                JPG, PNG, WebP, GIF, or HEIC/HEIF. Optimized to WebP locally and uploaded when you click Save changes.
               </p>
             </div>
           </div>
