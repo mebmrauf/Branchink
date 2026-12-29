@@ -7,10 +7,8 @@ export const dynamic = "force-dynamic";
 
 export default async function PostDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [{ post, mode }, session] = await Promise.all([
-    getLivingPostBySlug(slug),
-    getCurrentWebSession(),
-  ]);
+  const session = await getCurrentWebSession();
+  const { post, mode } = await getLivingPostBySlug(slug, session?.sub);
 
   if (!post) notFound();
 

@@ -26,14 +26,23 @@ export function Navbar({ userEmail, userHandle }: { userEmail: string | null; us
           >
             Index
           </Link>
+          <Link
+            href="/search"
+            className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs sm:text-sm font-medium text-[#52524e] transition-colors hover:bg-[#efece6] hover:text-[#14181c]"
+          >
+            Search
+          </Link>
           <Link href="/write">
             <Button variant="secondary" size="sm">Write</Button>
           </Link>
           {userEmail ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="hidden sm:inline max-w-[140px] truncate text-xs font-medium text-[#52524e]">
+              <Link
+                href={`/u/${userHandle ?? userEmail.split("@")[0]}`}
+                className="hidden sm:inline max-w-[140px] truncate text-xs font-medium text-[#134e4a] hover:underline"
+              >
                 @{userHandle ?? userEmail.split("@")[0]}
-              </span>
+              </Link>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 Sign out
               </Button>

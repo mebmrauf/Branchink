@@ -1,6 +1,7 @@
-import { desc, eq, inArray } from "drizzle-orm";
-import type { LivingPostDTO, PatchDTO, PostRevisionDTO } from "@branchink/core";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import type { AuthorProfileDTO, CommentDTO, LivingPostDTO, PatchDTO, PostRevisionDTO } from "@branchink/core";
 import {
+  comments,
   DEMO_POSTS,
   findDemoPostBySlug,
   getDb,
@@ -10,6 +11,7 @@ import {
   postRevisions,
   posts,
   postTags,
+  reactions,
   tags,
   users,
 } from "@branchink/db";
@@ -104,7 +106,8 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
 }
 
 export async function getLivingPostBySlug(
-  slug: string
+  slug: string,
+  viewerUserId?: string
 ): Promise<{ post: LivingPostDTO | null; mode: "neon" | "demo" }> {
   if (!isDatabaseConfigured()) {
     return { post: findDemoPostBySlug(slug) ?? null, mode: "demo" };
@@ -120,7 +123,7 @@ export async function getLivingPostBySlug(
 
   if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
 
-  const [revRows, patchRows, coauthorRows, tagRows, forkRows] = await Promise.all([
+  const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows] = await Promise.all([
     db
       .select({ rev: postRevisions, authorHandle: users.handle, authorName: users.name })
       .from(postRevisions)
@@ -154,6 +157,24 @@ export async function getLivingPostBySlug(
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
       .where(eq(posts.forkedFromPostId, row.post.id)),
+    db
+      .select({
+        comment: comments,
+        authorHandle: users.handle,
+        authorName: users.name,
+        authorImage: users.imageKey,
+      })
+      .from(comments)
+      .innerJoin(users, eq(comments.authorId, users.id))
+      .where(and(eq(comments.postId, row.post.id), eq(comments.status, "visible")))
+      .orderBy(asc(comments.createdAt)),
+    viewerUserId
+      ? db
+          .select()
+          .from(reactions)
+          .where(and(eq(reactions.userId, viewerUserId), eq(reactions.postId, row.post.id)))
+          .limit(1)
+      : Promise.resolve([]),
   ]);
 
   let forkedFrom: LivingPostDTO["forkedFrom"] = null;
@@ -245,12 +266,114 @@ export async function getLivingPostBySlug(
       })),
       revisions,
       patches: mappedPatches,
+      comments: commentRows.map<CommentDTO>((c) => ({
+        id: c.comment.id,
+        postId: c.comment.postId,
+        parentCommentId: c.comment.parentCommentId,
+        depth: c.comment.depth,
+        replyType: c.comment.replyType,
+        bodyMd: c.comment.bodyMd,
+        authorHandle: c.authorHandle,
+        authorName: c.authorName,
+        authorImage: c.authorImage,
+        createdAt: c.comment.createdAt.toISOString(),
+      })),
+      viewerHasLiked: viewerReactionRows.length > 0,
       likeCount: row.post.likeCount,
       forkCount: row.post.forkCount,
       patchCount: row.post.patchCount,
       commentCount: row.post.commentCount,
       publishedAt: row.post.publishedAt.toISOString(),
       updatedAt: row.post.updatedAt.toISOString(),
+    },
+  };
+}
+
+export async function searchLivingPosts(
+  query: string,
+  tag?: string
+): Promise<{ posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
+  const { posts: allPosts, mode } = await listLivingPosts();
+  const q = query.trim().toLowerCase();
+  const t = tag?.trim().toLowerCase() ?? "";
+
+  const filtered = allPosts.filter((post) => {
+    const latest = post.revisions.at(-1);
+    if (!latest) return false;
+    const matchesTag = !t || post.tags.some((item) => item.toLowerCase() === t);
+    if (!matchesTag) return false;
+    if (!q) return true;
+    const haystack = [
+      latest.title,
+      latest.summary,
+      post.authorHandle,
+      post.authorName,
+      ...post.tags,
+      ...post.freshnessStack,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
+  return { posts: filtered, mode };
+}
+
+export async function getAuthorProfile(
+  handle: string
+): Promise<{ profile: AuthorProfileDTO | null; posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
+  const normalized = handle.trim().toLowerCase();
+
+  if (!isDatabaseConfigured()) {
+    const matchedPosts = DEMO_POSTS.filter((p) => p.authorHandle.toLowerCase() === normalized);
+    if (matchedPosts.length === 0) return { profile: null, posts: [], mode: "demo" };
+    const first = matchedPosts[0]!;
+    return {
+      mode: "demo",
+      posts: matchedPosts,
+      profile: {
+        id: `demo-user-${first.authorHandle}`,
+        handle: first.authorHandle,
+        name: first.authorName,
+        bio: "Sample author profile. Connect Neon PostgreSQL to customize bio and upload a Cloudinary avatar.",
+        imageUrl: null,
+        createdAt: first.publishedAt,
+        stats: {
+          posts: matchedPosts.length,
+          editions: matchedPosts.reduce((sum, p) => sum + p.editionCount, 0),
+          coauthoredPatches: 0,
+          forksCreated: matchedPosts.filter((p) => p.forkedFrom !== null).length,
+        },
+      },
+    };
+  }
+
+  const db = getDb();
+  const [userRow] = await db.select().from(users).where(eq(users.handle, normalized)).limit(1);
+  if (!userRow) return { profile: null, posts: [], mode: "neon" };
+
+  const [{ posts: allPosts }, coauthRows] = await Promise.all([
+    listLivingPosts(),
+    db.select().from(postCoauthors).where(eq(postCoauthors.userId, userRow.id)),
+  ]);
+  const authoredPosts = allPosts.filter((p) => p.authorHandle === userRow.handle);
+
+  return {
+    mode: "neon",
+    posts: authoredPosts,
+    profile: {
+      id: userRow.id,
+      handle: userRow.handle,
+      name: userRow.name,
+      bio: userRow.bio,
+      imageUrl: userRow.imageKey,
+      createdAt: userRow.createdAt.toISOString(),
+      stats: {
+        posts: authoredPosts.length,
+        editions: authoredPosts.reduce((sum, p) => sum + p.editionCount, 0),
+        coauthoredPatches: coauthRows.length,
+        forksCreated: authoredPosts.filter((p) => p.forkedFrom !== null).length,
+      },
     },
   };
 }

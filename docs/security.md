@@ -6,7 +6,7 @@ Branchink applies **defense-in-depth** across authentication, rendering, databas
 1. **Anonymous / Public Visitors → `apps/web`** (untrusted input, high scraping/spam risk).
 2. **Authenticated Authors → `apps/web`** (can publish/edit *own* content and submit patches; cannot mutate roles, status, or read `audit_logs`).
 3. **Administrators → `apps/admin`** (separate origin, separate bundle, separate session secret & cookie, separate DB role; gated by Cloudflare Zero Trust Access in production).
-4. **Media Origin (`media.branchink.bmrauf.me`)** (cookieless R2 domain with `nosniff`, raster images only, no SVG execution).
+4. **Cloudinary Media Storage (`folder: branchink`)** (signed server-side uploads only, raster formats `jpg, jpeg, png, webp, gif` only, SVG blocked to prevent XSS, max 5 MB).
 
 ## Mitigations
 | Threat | Implementation |

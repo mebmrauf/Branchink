@@ -7,6 +7,7 @@ import { parseMarkdownBlocks } from "@branchink/core/markdown";
 import type { LivingPostDTO, PatchType } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 import { DiffView } from "./DiffView";
+import { CommentsSection } from "./CommentsSection";
 
 export function PostReader({
   post,
@@ -27,6 +28,14 @@ export function PostReader({
   const [rationale, setRationale] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [likeCount, setLikeCount] = useState(post.likeCount);
+  const [liked, setLiked] = useState(Boolean(post.viewerHasLiked));
+  const [editingEdition, setEditingEdition] = useState(false);
+  const [edTitle, setEdTitle] = useState(latestEdition.title);
+  const [edSummary, setEdSummary] = useState(latestEdition.summary);
+  const [edContent, setEdContent] = useState(latestEdition.contentMd);
+  const [changeNote, setChangeNote] = useState("");
+  const [isMistakeCorrection, setIsMistakeCorrection] = useState(false);
 
   const activeEdition = useMemo(
     () => post.revisions.find((r) => r.editionNumber === selectedEditionNum) ?? latestEdition,
@@ -40,6 +49,48 @@ export function PostReader({
 
   const blocks = useMemo(() => parseMarkdownBlocks(activeEdition.contentMd), [activeEdition.contentMd]);
   const isAuthor = currentUserHandle === post.authorHandle;
+
+  async function handleLike() {
+    setBusy(true);
+    const res = await fetch(`/api/posts/${post.slug}/react`, { method: "POST" });
+    const data = (await res.json()) as { liked?: boolean; likeCount?: number; error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Sign in to appreciate this post.");
+      return;
+    }
+    if (typeof data.liked === "boolean") setLiked(data.liked);
+    if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
+  }
+
+  async function handlePublishEdition(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setFeedback(null);
+    const res = await fetch(`/api/posts/${post.slug}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: edTitle,
+        summary: edSummary,
+        contentMd: edContent,
+        changeNote,
+        isMistakeCorrection,
+      }),
+    });
+    const data = (await res.json()) as { editionNumber?: number; error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Could not publish new edition.");
+      return;
+    }
+    setEditingEdition(false);
+    setChangeNote("");
+    setIsMistakeCorrection(false);
+    setFeedback(`Published Edition v${data.editionNumber}.`);
+    if (data.editionNumber) setSelectedEditionNum(data.editionNumber);
+    router.refresh();
+  }
 
   async function handleFork() {
     setBusy(true);
@@ -145,10 +196,14 @@ export function PostReader({
 
           <div className="mt-5 flex flex-col gap-3 border-y border-[#e4e0d8] py-3.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2 text-[#52524e]">
-              <span className="font-semibold text-[#14181c]">{post.authorName}</span>
-              <span>@{post.authorHandle}</span>
+              <Link href={`/u/${post.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a]">
+                {post.authorName}
+              </Link>
+              <Link href={`/u/${post.authorHandle}`} className="hover:underline">@{post.authorHandle}</Link>
               {post.coauthors.map((co) => (
-                <Badge key={co.handle} tone="pine">Co-author @{co.handle}</Badge>
+                <Link key={co.handle} href={`/u/${co.handle}`}>
+                  <Badge tone="pine">Co-author @{co.handle}</Badge>
+                </Link>
               ))}
               <span className="font-mono text-[11px] text-[#73706a]" title="SHA-256 content fingerprint">
                 sha:{activeEdition.contentSha256.slice(0, 10)}
@@ -156,6 +211,23 @@ export function PostReader({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button variant={liked ? "primary" : "secondary"} size="sm" disabled={busy} onClick={handleLike}>
+                {liked ? "Saved" : "Appreciate"} ({likeCount})
+              </Button>
+              {isAuthor ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setEdTitle(latestEdition.title);
+                    setEdSummary(latestEdition.summary);
+                    setEdContent(latestEdition.contentMd);
+                    setEditingEdition((v) => !v);
+                  }}
+                >
+                  {editingEdition ? "Cancel edit" : `New Edition (v${post.editionCount + 1})`}
+                </Button>
+              ) : null}
               {previousEdition ? (
                 <Button variant="secondary" size="sm" onClick={() => setShowDiff((v) => !v)}>
                   {showDiff ? "Read Edition" : `Diff v${previousEdition.editionNumber} → v${activeEdition.editionNumber}`}
@@ -177,6 +249,63 @@ export function PostReader({
             <div className="mt-4 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a]">
               {feedback}
             </div>
+          ) : null}
+
+          {editingEdition ? (
+            <Card className="mt-6 border-[#134e4a] p-5">
+              <h3 className="text-sm font-semibold text-[#14181c]">
+                Publish Edition v{post.editionCount + 1}
+              </h3>
+              <p className="mt-0.5 text-xs text-[#73706a]">
+                Edition v{post.editionCount} remains immutable in history so citations never break.
+              </p>
+              <form onSubmit={handlePublishEdition} className="mt-4 space-y-3">
+                <input
+                  value={edTitle}
+                  onChange={(e) => setEdTitle(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm font-semibold text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+                />
+                <input
+                  value={edSummary}
+                  onChange={(e) => setEdSummary(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#52524e] focus:border-[#134e4a] focus:outline-none"
+                />
+                <textarea
+                  value={edContent}
+                  onChange={(e) => setEdContent(e.target.value)}
+                  rows={10}
+                  required
+                  className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 font-mono text-xs text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+                />
+                <input
+                  value={changeNote}
+                  onChange={(e) => setChangeNote(e.target.value)}
+                  placeholder="Required: what changed and why?"
+                  required
+                  minLength={5}
+                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+                />
+                <label className="flex items-center gap-2 text-xs text-[#52524e]">
+                  <input
+                    type="checkbox"
+                    checked={isMistakeCorrection}
+                    onChange={(e) => setIsMistakeCorrection(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#d6d1c7] accent-[#134e4a]"
+                  />
+                  Mark as a mistake correction (adds public Correction logged badge)
+                </label>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setEditingEdition(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" disabled={busy}>
+                    {busy ? "Publishing..." : `Publish v${post.editionCount + 1}`}
+                  </Button>
+                </div>
+              </form>
+            </Card>
           ) : null}
 
           <div className="mt-7">
@@ -315,6 +444,11 @@ export function PostReader({
               </div>
             )}
           </section>
+          <CommentsSection
+            slug={post.slug}
+            comments={post.comments ?? []}
+            isSignedIn={Boolean(currentUserHandle)}
+          />
         </article>
 
         {/* Responsive Sidebar */}

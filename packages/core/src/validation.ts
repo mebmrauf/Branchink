@@ -67,3 +67,17 @@ export const adminLoginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(1).max(128),
 });
+
+export const replyTypeSchema = z.enum(["general", "question", "experience", "counterpoint"]);
+
+export const createCommentSchema = z.object({
+  bodyMd: z.string().trim().min(2, "Comment is too short.").max(2_000),
+  parentCommentId: z.string().min(1).nullable().optional(),
+  replyType: replyTypeSchema.default("general"),
+});
+
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Name is too short.").max(80),
+  bio: z.string().trim().max(320, "Bio must be 320 characters or fewer.").default(""),
+  imageKey: z.string().url().max(500).nullable().optional(),
+});

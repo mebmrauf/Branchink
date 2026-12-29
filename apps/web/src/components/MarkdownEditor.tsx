@@ -37,6 +37,49 @@ export function MarkdownEditor() {
 
   const previewHtml = useMemo(() => renderSafeMarkdownHtml(contentMd), [contentMd]);
 
+  async function handleImageUpload(file: File) {
+    setBusy(true);
+    setMessage("Uploading image to Cloudinary (branchink folder)...");
+    const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
+    const sig = (await sigRes.json()) as {
+      error?: string;
+      uploadUrl?: string;
+      apiKey?: string;
+      timestamp?: number;
+      folder?: string;
+      allowedFormats?: string;
+      signature?: string;
+      maxBytes?: number;
+    };
+    if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
+      setBusy(false);
+      setMessage(sig.error ?? "Image upload unavailable.");
+      return;
+    }
+    if (sig.maxBytes && file.size > sig.maxBytes) {
+      setBusy(false);
+      setMessage("Image must be 5 MB or smaller.");
+      return;
+    }
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("api_key", sig.apiKey ?? "");
+    formData.append("timestamp", String(sig.timestamp ?? ""));
+    formData.append("folder", sig.folder ?? "branchink");
+    formData.append("allowed_formats", sig.allowedFormats ?? "jpg,jpeg,png,webp,gif");
+    formData.append("signature", sig.signature);
+
+    const uploadRes = await fetch(sig.uploadUrl, { method: "POST", body: formData });
+    const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
+    setBusy(false);
+    if (!uploadRes.ok || !uploadData.secure_url) {
+      setMessage(uploadData.error?.message ?? "Cloudinary upload failed.");
+      return;
+    }
+    setContentMd((prev) => `${prev}\n\n![${file.name.replace(/\.[^.]+$/, "")}](${uploadData.secure_url})`);
+    setMessage("Image uploaded to branchink folder and inserted into Markdown.");
+  }
+
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -78,6 +121,19 @@ export function MarkdownEditor() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#d6d1c7] bg-white px-3 py-1.5 text-xs font-medium text-[#14181c] transition-colors hover:bg-[#efece6] sm:min-h-[32px]">
+            Upload image
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleImageUpload(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
           <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden">
             <button
               type="button"

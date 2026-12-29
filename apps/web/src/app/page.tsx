@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Button } from "@branchink/ui";
+import { Badge, Button, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
 import { listLivingPosts } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
+
+const FEATURED_TAGS = ["postgres", "cloudflare", "security", "benchmarks", "nextjs"];
 
 export default async function HomePage() {
   const { posts, mode } = await listLivingPosts();
@@ -14,38 +16,119 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      {/* Masthead */}
-      <section className="border-b border-[#e4e0d8] pb-8 sm:pb-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#134e4a]">
-          Editorial Version Control
-        </p>
-        <h1 className="bk-serif mt-3 max-w-3xl text-[clamp(2rem,4.5vw,3.4rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#14181c]">
-          Living posts that evolve, stay accurate, and credit every fix.
-        </h1>
-        <p className="mt-4 max-w-2xl text-[15px] sm:text-base leading-relaxed text-[#52524e]">
-          Normal blog posts freeze in time and rot. On Branchink, every essay keeps immutable
-          Editions with readable diffs, accepts paragraph-anchored community patches, and forks cleanly
-          with lineage.
-        </p>
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-          <Link href="/write" className="w-full sm:w-auto">
-            <Button size="md" className="w-full sm:w-auto">Start a living post</Button>
-          </Link>
-          <Link href="/posts/neon-postgres-cloudflare-workers-notes" className="w-full sm:w-auto">
-            <Button variant="secondary" size="md" className="w-full sm:w-auto">Inspect Edition v2 to v3 diff</Button>
-          </Link>
+      {/* Modern editorial two-column masthead */}
+      <section className="grid grid-cols-1 items-center gap-8 border-b border-[#e4e0d8] pb-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-12">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#c8dad6] bg-[#e8f0ee] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#134e4a]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#134e4a]" />
+            Git-style writing, zero friction
+          </p>
+          <h1 className="bk-serif mt-4 text-[clamp(2.05rem,4.4vw,3.35rem)] font-bold leading-[1.06] tracking-[-0.025em] text-[#14181c]">
+            Writing that evolves instead of rotting.
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] sm:text-base leading-relaxed text-[#52524e]">
+            Branchink treats every post like a living document: immutable Editions with readable
+            diffs, paragraph-anchored community patches with co-author credit, and clean forks that
+            preserve lineage.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+            <Link href="/write" className="w-full sm:w-auto">
+              <Button size="md" className="w-full sm:w-auto">Start a living post</Button>
+            </Link>
+            <Link href="/posts/neon-postgres-cloudflare-workers-notes" className="w-full sm:w-auto">
+              <Button variant="secondary" size="md" className="w-full sm:w-auto">Inspect live Edition diff</Button>
+            </Link>
+          </div>
         </div>
+
+        {/* Architectural product thesis preview card (no fake gradients or blobs) */}
+        <Card className="hidden lg:block overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#e4e0d8] bg-[#efece6]/70 px-4 py-2.5 text-[11px]">
+            <span className="font-mono font-semibold text-[#14181c]">evolution.diff</span>
+            <span className="font-mono tabular-nums">
+              <span className="text-[#14532d]">+5</span>{" "}
+              <span className="text-[#881337]">-1</span>
+            </span>
+          </div>
+          <div className="p-4 space-y-3 text-xs">
+            <div className="flex items-start gap-3">
+              <div className="flex flex-col items-center pt-0.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#134e4a]" />
+                <span className="mt-1 h-7 w-px bg-[#d6d1c7]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Badge tone="pine">v3</Badge>
+                  <span className="font-semibold text-[#14181c]">Merged @tania&apos;s patch</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#73706a]">Clarified Workers Placement vs Hyperdrive</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="flex flex-col items-center pt-0.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-[#9a3412] bg-[#fdf4e7]" />
+                <span className="mt-1 h-7 w-px bg-[#d6d1c7]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Badge tone="ochre">v2</Badge>
+                  <span className="font-semibold text-[#14181c]">Correction logged</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#73706a]">Switched to request-scoped Neon client</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="flex flex-col items-center pt-0.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-[#73706a] bg-white" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Badge tone="neutral">v1</Badge>
+                  <span className="font-semibold text-[#14181c]">Initial edition published</span>
+                </div>
+                <p className="mt-0.5 font-mono text-[10px] text-[#73706a]">sha:a1b2c3d4e5 · 4 sessions</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-[#e4e0d8] bg-[#f7f5f0] px-4 py-2 text-[11px] text-[#52524e]">
+            <span>Immutable CDN-cached URLs</span>
+            <span className="font-mono text-[#134e4a]">1 fork lineage</span>
+          </div>
+        </Card>
       </section>
+
+      {/* Topic discovery bar */}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a]">
+          Topics
+        </span>
+        <Link
+          href="/"
+          className="rounded-full border border-[#134e4a] bg-[#134e4a] px-3 py-1 text-xs font-medium text-[#f7f5f0]"
+        >
+          All
+        </Link>
+        {FEATURED_TAGS.map((tag) => (
+          <Link
+            key={tag}
+            href={`/search?tag=${encodeURIComponent(tag)}`}
+            className="rounded-full border border-[#e4e0d8] bg-white px-3 py-1 text-xs font-medium text-[#52524e] transition-colors hover:border-[#134e4a] hover:text-[#134e4a]"
+          >
+            #{tag}
+          </Link>
+        ))}
+      </div>
 
       {mode === "demo" ? (
         <div className="mt-6 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs leading-relaxed text-[#9a3412]">
-          <strong>Preview dataset active.</strong> You can browse Editions, visual diffs, patches, and
-          fork lineage right now. Add your Neon Singapore <code className="font-mono">DATABASE_URL</code> to{" "}
-          <code className="font-mono">.env</code> and run <code className="font-mono">npm run db:push</code> to switch to live Postgres.
+          <strong>Preview dataset active.</strong> Connect Neon <code className="font-mono">DATABASE_URL</code> in{" "}
+          <code className="font-mono">.env</code> and run <code className="font-mono">npm run db:push</code> to publish live posts.
         </div>
       ) : null}
 
-      {/* Two-column editorial grid */}
+      {/* Main feed + editorial rail */}
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12">
         <section className="min-w-0">
           <div className="mb-4 flex items-center justify-between border-b border-[#14181c] pb-2">
@@ -53,15 +136,21 @@ export default async function HomePage() {
               Recent Editions
             </h2>
             <span className="font-mono text-[11px] text-[#73706a]">
-              {mode === "neon" ? "Neon ap-southeast-1" : "Sample index"}
+              {mode === "neon" ? "Neon Singapore" : "Sample index"}
             </span>
           </div>
 
           {posts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-8 text-center">
-              <p className="text-sm font-medium text-[#14181c]">No living posts published yet.</p>
-              <p className="mt-1 text-xs text-[#73706a]">Publish your first Edition v1 to start the index.</p>
-              <div className="mt-4">
+            <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-10 text-center">
+              <h3 className="bk-serif text-xl font-bold text-[#14181c]">Your Neon index is ready.</h3>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-[#52524e]">
+                Create an account and publish the first Edition v1. Every edit after that stays
+                transparent, diffable, and open to community patches.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                <Link href="/auth">
+                  <Button variant="secondary" size="sm">Create account</Button>
+                </Link>
                 <Link href="/write">
                   <Button size="sm">Write first post</Button>
                 </Link>
@@ -76,7 +165,6 @@ export default async function HomePage() {
           )}
         </section>
 
-        {/* Quiet right rail */}
         <aside className="space-y-6 lg:border-l lg:border-[#e4e0d8] lg:pl-8">
           <div className="border-b border-[#e4e0d8] pb-5">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
@@ -100,21 +188,21 @@ export default async function HomePage() {
 
           <div className="border-b border-[#e4e0d8] pb-5">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
-              How It Works
+              Why Writers Switch
             </h3>
             <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#52524e]">
-              <li><strong className="text-[#14181c]">1. Publish v1.</strong> Markdown is safely escaped and stamped with a SHA-256 hash.</li>
-              <li><strong className="text-[#14181c]">2. Iterate publicly.</strong> Updates add Edition v2 with a required changelog note.</li>
-              <li><strong className="text-[#14181c]">3. Merge fixes.</strong> Readers propose paragraph patches and earn co-author credit.</li>
+              <li><strong className="text-[#14181c]">1. No silent edits.</strong> Readers inspect changelogs and line diffs between Editions.</li>
+              <li><strong className="text-[#14181c]">2. Fixes earn credit.</strong> Accepted patches add contributors automatically.</li>
+              <li><strong className="text-[#14181c]">3. Honest craft.</strong> Writing Trail captures effort without flaky AI detectors.</li>
             </ol>
           </div>
 
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
-              Core Architecture
+              Built For Scale
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#52524e]">
-              Next.js 16 App Router, Neon PostgreSQL (Singapore), Cloudflare Workers, and an isolated Admin origin.
+              Next.js 16 App Router, Neon PostgreSQL (Singapore), Cloudinary media storage, Cloudflare Workers, and an isolated Admin Console.
             </p>
           </div>
         </aside>

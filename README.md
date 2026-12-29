@@ -32,7 +32,7 @@ flowchart TD
     AdminApp --> NeonAdm[("Neon PostgreSQL (Singapore)\nbranchink_admin role")]
     Web --> Resend["Resend API (Email Verification)"]
     Web --> Turnstile["Cloudflare Turnstile"]
-    Web --> R2["Cloudflare R2 (media.branchink.bmrauf.me)"]
+    Web --> Cloudinary["Cloudinary (folder: branchink)"]
 ```
 
 - **Public site (dev):** `http://localhost:3000`

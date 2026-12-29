@@ -30,6 +30,6 @@ In production on Cloudflare Workers, each subdomain routes straight to its own i
 ## Scaling Roadmap (\$0 → 1M+ MAU)
 | Stage | Traffic | Strategy |
 | :--- | :--- | :--- |
-| **Stage 1 (Launch)** | 0 – 10k MAU | Free tiers: Neon Free (1 GB, 100 CU-hr/mo), Workers Free, R2 Free (10 GB, \$0 egress), Resend Free (3k/mo), Turnstile (unlimited), Postgres FTS (`tsvector` + GIN) |
-| **Stage 2 (Growth)** | 10k – 200k MAU | Workers Paid (\$5/mo), Neon Launch + Hyperdrive pooling, Cloudflare Queues fan-out, offload cold revisions to R2 |
+| **Stage 1 (Launch)** | 0 – 10k MAU | Free tiers: Neon Free (1 GB, 100 CU-hr/mo), Workers Free, Cloudinary Free (`branchink` folder), Resend Free (3k/mo), Turnstile (unlimited), Postgres FTS (`tsvector` + GIN) |
+| **Stage 2 (Growth)** | 10k – 200k MAU | Workers Paid (\$5/mo), Neon Launch + Hyperdrive pooling, Cloudflare Queues fan-out, Cloudinary Plus/Pro CDN |
 | **Stage 3 (Scale)** | 1M+ MAU | Read replicas, 95%+ CDN hit rate, partitioned `audit_logs` & `notifications`, dedicated search engine (Typesense/Meilisearch) |
