@@ -5,7 +5,7 @@ Branchink deploys as **two isolated Cloudflare Workers** using `@opennextjs/clou
 | Worker | Custom Domain | Secrets Bound |
 | :--- | :--- | :--- |
 | `branchink-web` | `https://branchink.bmrauf.me` | `DATABASE_URL`, `SESSION_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `TURNSTILE_SECRET_KEY` |
-| `branchink-admin` | `https://admin.branchink.bmrauf.me` | `ADMIN_DATABASE_URL` (or `DATABASE_URL`), `ADMIN_SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+| `branchink-admin` | `https://branchink-admin.bmrauf.me` | `ADMIN_DATABASE_URL` (or `DATABASE_URL`), `ADMIN_SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
 
 > Never put secret values in `wrangler.jsonc` or git. Upload them exclusively with `wrangler secret put`.
 
@@ -36,7 +36,8 @@ npm run deploy:cf:admin
 ```
 
 ## 4. Recommended Production Hardening
-1. Put **Cloudflare Zero Trust Access** in front of `admin.branchink.bmrauf.me` (free up to 50 users) so unauthorized traffic never reaches the Admin Worker.
+1. Put **Cloudflare Zero Trust Access** in front of `branchink-admin.bmrauf.me` (free up to 50 users) so unauthorized traffic never reaches the Admin Worker.
+*(Why `branchink-admin.bmrauf.me` instead of `admin.branchink.bmrauf.me`? Cloudflare free Universal SSL covers `*.bmrauf.me`, not 4th-level `*.*.bmrauf.me` hostnames.)*
 2. Create a least-privilege Postgres role for `branchink_public` (no `UPDATE` on `users.role`, no read/delete on `audit_logs`).
 3. Verify `/api/health` on both domains returns `{ ok: true, databaseConfigured: true }`.
 4. Confirm Workers Logs and Traces are streaming inside the Cloudflare Dashboard.

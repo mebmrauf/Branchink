@@ -24,6 +24,6 @@ Branchink applies **defense-in-depth** across authentication, rendering, databas
 ## Production Checklist Before Launch
 - [ ] Set distinct 64-char random `SESSION_SECRET` and `ADMIN_SESSION_SECRET` via `wrangler secret put`.
 - [ ] Configure least-privilege Postgres roles (`branchink_public` vs `branchink_admin`).
-- [ ] Enable Cloudflare Zero Trust Access in front of `admin.branchink.bmrauf.me`.
+- [ ] Enable Cloudflare Zero Trust Access in front of `branchink-admin.bmrauf.me`.
 - [ ] Configure Turnstile widget with exact production hostname allowlist (exclude `localhost` and `127.0.0.1`).
 - [ ] Enable Cloudflare Workers Logs, Traces, and WAF custom rate-limiting rules.
