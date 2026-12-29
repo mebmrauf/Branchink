@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Button, Card } from "@branchink/ui";
 import { getAppLimits } from "@branchink/core";
 import { HeroInteractiveDemo } from "@/components/HeroInteractiveDemo";
+import { HomeFeedClient } from "@/components/HomeFeedClient";
 import { ArrowRightIcon, GitBranchIcon, GitPullIcon, PenIcon } from "@/components/Icons";
-import { PostCard } from "@/components/PostCard";
 import { listActiveAuthors, listLivingPosts, listTopTags } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -28,7 +28,6 @@ export default async function HomePage({
     listTopTags(limits.homeTopics),
     listActiveAuthors(5),
   ]);
-  const hasMorePosts = Boolean(nextCursor);
 
   const totalEditions = posts.reduce((acc, p) => acc + p.editionCount, 0);
   const totalPatches = posts.reduce((acc, p) => acc + p.patchCount, 0);
@@ -151,115 +150,14 @@ export default async function HomePage({
 
       {/* Main feed + sticky right sidebar */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10 items-start">
-        <section className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-3 dark:border-[#222c38]">
-            <div role="tablist" aria-label="Feed filter" className="inline-flex items-center gap-1 rounded-xl border border-[#e5e7eb] bg-[#f3f4f6] p-1 dark:border-[#222c38] dark:bg-[#0e1319]">
-              <Link
-                href="/"
-                role="tab"
-                aria-selected={feed === "all"}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  feed === "all"
-                    ? "bg-white text-[#111827] shadow-xs dark:bg-[#161e27] dark:text-[#f3f4f6]"
-                    : "text-[#6b7280] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:text-[#f3f4f6]"
-                }`}
-              >
-                For everyone
-              </Link>
-              <Link
-                href="/?feed=following"
-                role="tab"
-                aria-selected={feed === "following"}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  feed === "following"
-                    ? "bg-white text-[#0f766e] shadow-xs dark:bg-[#161e27] dark:text-[#5eead4]"
-                    : "text-[#6b7280] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:text-[#f3f4f6]"
-                }`}
-              >
-                Following
-              </Link>
-            </div>
-            <span className="text-xs font-medium text-[#6b7280] dark:text-[#94a3b8]">
-              {feed === "following"
-                ? "Your followed authors"
-                : mode === "neon"
-                ? "Live community feed"
-                : "Sample feed"}
-            </span>
-          </div>
+        <HomeFeedClient
+          initialPosts={posts}
+          initialNextCursor={nextCursor}
+          initialFeed={feed}
+          mode={mode}
+          isSignedIn={Boolean(session)}
+        />
 
-          {feed === "following" && !session ? (
-            <Card className="border-dashed p-10 text-center">
-              <h3 className="bk-serif text-xl font-bold text-[#111827] dark:text-[#f3f4f6]">
-                Sign in to see your Following feed
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-[#4b5563] dark:text-[#94a3b8]">
-                Follow writers you enjoy to read their public and followers-only posts in one calm stream.
-              </p>
-              <Link href="/auth" className="mt-5 inline-block">
-                <Button size="sm">Sign in</Button>
-              </Link>
-            </Card>
-          ) : posts.length === 0 ? (
-            <Card className="border-dashed p-10 text-center">
-              <h3 className="bk-serif text-xl font-bold text-[#111827] dark:text-[#f3f4f6]">
-                {feed === "following" ? "Your Following feed is quiet" : "No posts published yet"}
-              </h3>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-[#4b5563] dark:text-[#94a3b8]">
-                {feed === "following"
-                  ? "Follow a few writers from the Active Writers card to see their updates and followers-only posts here."
-                  : "Create a free account and publish your first Edition. Every future update stays clear, readable, and open to community feedback."}
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                {feed === "following" ? (
-                  <Link href="/">
-                    <Button variant="secondary" size="sm">Browse all posts</Button>
-                  </Link>
-                ) : (
-                  <>
-                    <Link href="/auth">
-                      <Button variant="secondary" size="sm">Create account</Button>
-                    </Link>
-                    <Link href="/write">
-                      <Button size="sm">Write first post</Button>
-                    </Link>
-                  </>
-                )}
-              </div>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-              {hasMorePosts && nextCursor ? (
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  {cursor ? (
-                    <Link href={feed === "following" ? "/?feed=following" : "/"}>
-                      <Button variant="ghost" size="sm">Back to latest</Button>
-                    </Link>
-                  ) : null}
-                  <Link
-                    href={`/?${feed === "following" ? "feed=following&" : ""}cursor=${encodeURIComponent(nextCursor)}`}
-                  >
-                    <Button variant="secondary" size="sm">
-                      Load older posts
-                      <ArrowRightIcon className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                </div>
-              ) : cursor ? (
-                <div className="pt-2 text-center">
-                  <Link href={feed === "following" ? "/?feed=following" : "/"}>
-                    <Button variant="ghost" size="sm">Back to latest</Button>
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </section>
-
-        {/* Sticky right rail (works cleanly now that html/body use overflow-x: clip) */}
         <aside className="space-y-4 lg:sticky lg:top-24">
           <Card className="p-5">
             <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-[#6b7280] dark:text-[#94a3b8]">
