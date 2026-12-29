@@ -75,6 +75,10 @@ body {
   max-width: 68ch;
 }
 
+.bk-prose.max-w-none {
+  max-width: none;
+}
+
 .bk-prose h1 {
   font-family: var(--font-serif);
   font-size: clamp(1.45rem, 2.6vw, 1.8rem);

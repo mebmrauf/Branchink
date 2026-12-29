@@ -333,9 +333,6 @@ export function ProfileEditor({
                   </Button>
                 ) : null}
               </div>
-              <p className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
-                JPG, PNG, WebP, GIF, or HEIC/HEIF. Optimized to WebP locally and uploaded when you click Save changes.
-              </p>
             </div>
           </div>
 
