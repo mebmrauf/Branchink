@@ -13,18 +13,35 @@ export const handleSchema = z
   .max(30, "Handle must be 30 characters or fewer.")
   .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "Use lowercase letters, numbers, and hyphens only.");
 
+export const botGuardSchema = {
+  turnstileToken: z.string().max(2048).optional(),
+  website: z.string().max(200).optional(),
+  formLoadedAt: z.number().finite().optional(),
+};
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Name is too short.").max(80),
   handle: handleSchema,
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
   password: passwordSchema,
-  turnstileToken: z.string().max(2048).optional(),
+  ...botGuardSchema,
 });
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
   password: z.string().min(1, "Password is required.").max(128),
-  turnstileToken: z.string().max(2048).optional(),
+  ...botGuardSchema,
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  ...botGuardSchema,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(16, "Invalid reset link.").max(256),
+  password: passwordSchema,
+  ...botGuardSchema,
 });
 
 export const createPostSchema = z.object({
@@ -78,6 +95,13 @@ export const createCommentSchema = z.object({
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2, "Name is too short.").max(80),
+  handle: handleSchema.optional(),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254).optional(),
   bio: z.string().trim().max(320, "Bio must be 320 characters or fewer.").default(""),
   imageKey: z.string().url().max(500).nullable().optional(),
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Enter your current password to confirm.").max(128),
+  confirmation: z.literal("DELETE", { message: "Type DELETE to confirm account removal." }),
 });

@@ -30,10 +30,10 @@ export default async function SearchPage({
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-6">
       <div>
-        <h1 className="bk-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c]">
+        <h1 className="bk-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] dark:text-[#f7f5f0]">
           Search Living Posts
         </h1>
-        <p className="mt-1 text-sm text-[#52524e]">
+        <p className="mt-1 text-sm text-[#52524e] dark:text-[#c5ccd4]">
           Filter by title, author handle, topic tag, or verified stack.
         </p>
       </div>
@@ -44,7 +44,7 @@ export default async function SearchPage({
           name="q"
           defaultValue={q}
           placeholder="Search postgres, cloudflare, security..."
-          className="min-h-[42px] flex-1 rounded-lg border border-[#d6d1c7] bg-white px-3.5 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+          className="min-h-[42px] flex-1 rounded-lg border border-[#d6d1c7] bg-white px-3.5 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#e7e5e0] dark:placeholder:text-[#7c8794]"
         />
         {tag ? <input type="hidden" name="tag" value={tag} /> : null}
         <Button type="submit" size="md">Search</Button>
@@ -61,8 +61,8 @@ export default async function SearchPage({
                   href={active ? "/search" : `/search?tag=${encodeURIComponent(item.name)}`}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0]"
-                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:border-[#134e4a] hover:text-[#134e4a]"
+                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0] dark:border-[#0f766e] dark:bg-[#0f766e]"
+                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:border-[#134e4a] hover:text-[#134e4a] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#c5ccd4] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
                   }`}
                 >
                   <span>#{item.name}</span>
@@ -89,19 +89,19 @@ export default async function SearchPage({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between border-b border-[#14181c] pb-2 text-xs">
-        <span className="font-semibold uppercase tracking-[0.14em] text-[#14181c]">
+      <div className="flex items-center justify-between border-b border-[#14181c] pb-2 text-xs dark:border-[#2f3a47]">
+        <span className="font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:text-[#f7f5f0]">
           Results ({posts.length})
         </span>
-        <span className="font-mono text-[11px] text-[#73706a]">
+        <span className="font-mono text-[11px] text-[#73706a] dark:text-[#9aa4ae]">
           {mode === "neon" ? "Live index" : "Sample index"}
         </span>
       </div>
 
       {posts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-8 text-center">
-          <p className="text-sm font-medium text-[#14181c]">No matching living posts found.</p>
-          <Link href="/search" className="mt-2 inline-block text-xs font-medium text-[#134e4a] underline">
+        <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-8 text-center dark:border-[#2f3a47] dark:bg-[#171d23]">
+          <p className="text-sm font-medium text-[#14181c] dark:text-[#f7f5f0]">No matching living posts found.</p>
+          <Link href="/search" className="mt-2 inline-block text-xs font-medium text-[#134e4a] underline dark:text-[#2dd4bf]">
             Reset search
           </Link>
         </div>

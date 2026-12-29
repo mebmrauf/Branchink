@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @source "../../../../packages/ui/src";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --bg-paper: #f7f5f0;
   --bg-linen: #efece6;
   --surface: #ffffff;
@@ -15,6 +17,20 @@
   --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
 }
 
+.dark {
+  color-scheme: dark;
+  --bg-paper: #101418;
+  --bg-linen: #171d23;
+  --surface: #171d23;
+  --border-rule: #252e38;
+  --ink: #e7e5e0;
+  --ink-secondary: #c5ccd4;
+  --ink-muted: #9aa4ae;
+  --accent-pine: #2dd4bf;
+  --accent-pine-hover: #14b8a6;
+  --accent-pine-wash: #0f2927;
+}
+
 html,
 body {
   overflow-x: hidden;
@@ -25,6 +41,7 @@ body {
   color: var(--ink);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .bk-serif {
@@ -39,7 +56,7 @@ body {
   letter-spacing: -0.02em;
   margin-top: 1.75rem;
   margin-bottom: 0.7rem;
-  color: #14181c;
+  color: var(--ink);
 }
 
 .bk-prose h2 {
@@ -50,7 +67,7 @@ body {
   letter-spacing: -0.015em;
   margin-top: 1.5rem;
   margin-bottom: 0.55rem;
-  color: #14181c;
+  color: var(--ink);
 }
 
 .bk-prose h3 {
@@ -58,6 +75,7 @@ body {
   font-weight: 600;
   margin-top: 1.25rem;
   margin-bottom: 0.4rem;
+  color: var(--ink);
 }
 
 .bk-prose p {
@@ -66,6 +84,11 @@ body {
   color: #292c2f;
   margin-bottom: 0.9rem;
   overflow-wrap: break-word;
+}
+
+.dark .bk-prose p,
+.dark .bk-prose ul {
+  color: #d4dde5;
 }
 
 .bk-prose ul {
@@ -89,6 +112,10 @@ body {
   border-radius: 0 0.5rem 0.5rem 0;
 }
 
+.dark .bk-prose blockquote {
+  color: #99f6e4;
+}
+
 .bk-code {
   background: #14181c;
   color: #e7e5e0;
@@ -100,6 +127,11 @@ body {
   line-height: 1.6;
   margin: 1rem 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark .bk-code {
+  background: #0b0f13;
+  border: 1px solid #252e38;
 }
 
 .bk-inline-code {

@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
 import { signSessionToken, verifySessionToken, type SessionPayload } from "@branchink/core";
+import { getDb, isDatabaseConfigured, users } from "@branchink/db";
 
 export const WEB_SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-bk_session" : "bk_session";
 
@@ -47,7 +49,39 @@ export async function createWebSessionCookie(user: {
 export async function getCurrentWebSession(): Promise<SessionPayload | null> {
   const store = await cookies();
   const token = store.get(WEB_SESSION_COOKIE)?.value;
-  return verifySessionToken(token, getSessionSecret());
+  const payload = await verifySessionToken(token, getSessionSecret());
+  if (!payload) return null;
+
+  if (isDatabaseConfigured()) {
+    try {
+      const db = getDb();
+      const [row] = await db
+        .select({
+          status: users.status,
+          email: users.email,
+          handle: users.handle,
+          role: users.role,
+        })
+        .from(users)
+        .where(eq(users.id, payload.sub))
+        .limit(1);
+
+      if (!row || row.status !== "active") {
+        return null;
+      }
+
+      return {
+        ...payload,
+        email: row.email,
+        handle: row.handle,
+        role: row.role,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  return payload;
 }
 
 export function clearWebSessionCookie() {

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { desc, sql } from "drizzle-orm";
+import { desc, ilike, or, sql } from "drizzle-orm";
 import { getAppLimits, getPublicAppUrl } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
@@ -8,28 +8,65 @@ import { ModerationActionButton } from "@/components/ModerationControls";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const session = await getCurrentAdminSession();
   if (!session) redirect("/login");
 
+  const { q = "" } = await searchParams;
+  const query = q.trim();
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   const dbReady = isDatabaseConfigured(dbUrl);
 
   let stats = { users: 0, posts: 0, openPatches: 0, openReports: 0 };
   let recentAudits: Array<{ id: string; action: string; actorEmail: string; reason: string; createdAt: string }> = [];
   let openReportRows: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string }> = [];
+  let userRows: Array<{
+    id: string;
+    name: string;
+    handle: string;
+    email: string;
+    status: "active" | "suspended" | "banned";
+    role: string;
+    emailVerified: boolean;
+  }> = [];
 
   const limits = getAppLimits();
   const publicSiteUrl = getPublicAppUrl();
   if (dbReady) {
     const db = getDb(dbUrl);
-    const [[u], [p], [pa], [r], audits, reps] = await Promise.all([
+    const userWhere = query
+      ? or(
+          ilike(users.email, `%${query}%`),
+          ilike(users.handle, `%${query}%`),
+          ilike(users.name, `%${query}%`)
+        )
+      : undefined;
+
+    const [[u], [p], [pa], [r], audits, reps, fetchedUsers] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(users),
       db.select({ count: sql<number>`count(*)::int` }).from(posts),
       db.select({ count: sql<number>`count(*)::int` }).from(patches),
       db.select({ count: sql<number>`count(*)::int` }).from(reports),
       db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limits.adminAuditRows),
       db.select().from(reports).orderBy(desc(reports.createdAt)).limit(limits.adminReportRows),
+      db
+        .select({
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          email: users.email,
+          status: users.status,
+          role: users.role,
+          emailVerified: users.emailVerified,
+        })
+        .from(users)
+        .where(userWhere)
+        .orderBy(desc(users.createdAt))
+        .limit(limits.adminUserRows),
     ]);
     stats = {
       users: u?.count ?? 0,
@@ -51,6 +88,7 @@ export default async function AdminDashboardPage() {
       reason: rep.reason,
       status: rep.status,
     }));
+    userRows = fetchedUsers;
   }
 
   return (
@@ -139,6 +177,84 @@ export default async function AdminDashboardPage() {
             )}
           </section>
         </div>
+
+        <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-sm font-semibold text-[#f7f5f0]">User Management</h2>
+            <form action="/" method="GET" className="flex items-center gap-2">
+              <input
+                type="search"
+                name="q"
+                defaultValue={query}
+                placeholder="Search name, @handle, or email"
+                className="min-w-0 flex-1 rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs text-[#e7e5e0] placeholder:text-[#7c8794] focus:border-[#14b8a6] focus:outline-none sm:w-64"
+              />
+              <button
+                type="submit"
+                className="rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs font-medium text-[#e7e5e0] hover:bg-[#1d252e]"
+              >
+                Search
+              </button>
+            </form>
+          </div>
+          {userRows.length === 0 ? (
+            <p className="text-xs text-[#7c8794]">No matching users found.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-left text-xs">
+                <thead className="border-b border-[#252e38] text-[11px] uppercase tracking-[0.08em] text-[#7c8794]">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">User</th>
+                    <th className="py-2 pr-3 font-medium">Email</th>
+                    <th className="py-2 pr-3 font-medium">Status</th>
+                    <th className="py-2 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#252e38]">
+                  {userRows.map((user) => (
+                    <tr key={user.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-medium text-[#e7e5e0]">{user.name}</div>
+                        <div className="font-mono text-[11px] text-[#7c8794]">@{user.handle}</div>
+                      </td>
+                      <td className="py-2.5 pr-3 text-[#c5ccd4]">
+                        {user.email}
+                        {user.emailVerified ? (
+                          <span className="ml-1.5 text-[10px] text-[#2dd4bf]">verified</span>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span
+                          className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                            user.status === "banned"
+                              ? "border-[#7f1d1d] bg-[#2a1216] text-[#fecdd3]"
+                              : user.status === "suspended"
+                              ? "border-[#78350f] bg-[#271709] text-[#fde68a]"
+                              : "border-[#134e4a] bg-[#0f2927] text-[#99f6e4]"
+                          }`}
+                        >
+                          {user.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          {user.status === "active" ? (
+                            <>
+                              <ModerationActionButton action="suspend_user" targetId={user.id} label="Suspend" />
+                              <ModerationActionButton action="ban_user" targetId={user.id} label="Ban" tone="danger" />
+                            </>
+                          ) : (
+                            <ModerationActionButton action="activate_user" targetId={user.id} label="Restore" tone="pine" />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
           <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">System Safeguards</h2>

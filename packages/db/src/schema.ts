@@ -27,6 +27,7 @@ export const users = pgTable(
     handle: text("handle").notNull(),
     name: text("name").notNull(),
     email: text("email").notNull(),
+    pendingEmail: text("pending_email"),
     emailVerified: boolean("email_verified").notNull().default(false),
     passwordHash: text("password_hash"),
     bio: text("bio").notNull().default(""),
@@ -50,12 +51,28 @@ export const emailVerificationTokens = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    newEmail: text("new_email"),
     tokenHash: text("token_hash").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("email_tokens_hash_uidx").on(table.tokenHash)]
+);
+
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("password_reset_tokens_hash_uidx").on(table.tokenHash)]
 );
 
 export const posts = pgTable(
@@ -107,7 +124,7 @@ export const postRevisions = pgTable(
     editionNumber: integer("edition_number").notNull(),
     authorId: text("author_id")
       .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => users.id, { onDelete: "cascade" }),
     sourcePatchId: text("source_patch_id"),
     title: text("title").notNull(),
     summary: text("summary").notNull(),

@@ -55,19 +55,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getCurrentWebSession();
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('bk-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-screen flex flex-col">
         <Navbar userEmail={session?.email ?? null} userHandle={session?.handle ?? null} />
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-stone-200/80 bg-white/60 py-8 mt-16">
-          <div className="mx-auto max-w-5xl px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+        <footer className="border-t border-stone-200/80 bg-white/60 py-8 mt-16 dark:border-[#252e38] dark:bg-[#101418]">
+          <div className="mx-auto max-w-5xl px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-[#9aa4ae]">
             <p>© {new Date().getUTCFullYear()} BranchInk. Living, forkable posts.</p>
             <div className="flex flex-wrap items-center gap-4">
-              <a href="/search" className="hover:text-[#14181c]">Search</a>
-              <a href="/write" className="hover:text-[#14181c]">Write</a>
-              <a href="/feed.xml" className="hover:text-[#14181c]">RSS</a>
-              <a href="/llms.txt" className="hover:text-[#14181c]">llms.txt</a>
-              <a href="https://github.com/mebmrauf/Branchink" target="_blank" rel="noreferrer" className="hover:text-[#14181c]">GitHub</a>
+              <a href="/search" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">Search</a>
+              <a href="/write" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">Write</a>
+              <a href="/feed.xml" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">RSS</a>
+              <a href="/llms.txt" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">llms.txt</a>
+              <a href="https://github.com/mebmrauf/Branchink" target="_blank" rel="noreferrer" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">GitHub</a>
             </div>
           </div>
         </footer>

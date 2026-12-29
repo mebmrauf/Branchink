@@ -172,7 +172,7 @@ export function PostReader({
     <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
       <Link
         href="/"
-        className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#52524e] hover:text-[#14181c]"
+        className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]"
       >
         ← Back to index
       </Link>
@@ -201,16 +201,16 @@ export function PostReader({
             {activeEdition.sourcePatchId ? <Badge tone="neutral">Community patch merged</Badge> : null}
           </div>
 
-          <h1 className="bk-serif text-[clamp(1.75rem,3.6vw,2.55rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#14181c]">
+          <h1 className="bk-serif text-[clamp(1.75rem,3.6vw,2.55rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#14181c] dark:text-[#f7f5f0]">
             {activeEdition.title}
           </h1>
-          <p className="mt-3 text-base sm:text-[17px] leading-relaxed text-[#52524e]">
+          <p className="mt-3 text-base sm:text-[17px] leading-relaxed text-[#52524e] dark:text-[#c5ccd4]">
             {activeEdition.summary}
           </p>
 
-          <div className="mt-5 flex flex-col gap-3 border-y border-[#e4e0d8] py-3.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2 text-[#52524e]">
-              <Link href={`/u/${post.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a]">
+          <div className="mt-5 flex flex-col gap-3 border-y border-[#e4e0d8] py-3.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-[#252e38]">
+            <div className="flex flex-wrap items-center gap-2 text-[#52524e] dark:text-[#c5ccd4]">
+              <Link href={`/u/${post.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a] dark:text-[#f7f5f0] dark:hover:text-[#2dd4bf]">
                 {post.authorName}
               </Link>
               <Link href={`/u/${post.authorHandle}`} className="hover:underline">@{post.authorHandle}</Link>
@@ -249,7 +249,7 @@ export function PostReader({
               ) : null}
               <a
                 href={`/posts/${post.slug}/md?v=${activeEdition.editionNumber}`}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#d6d1c7] bg-white px-2.5 font-mono text-[11px] font-medium text-[#52524e] hover:bg-[#efece6] sm:min-h-[32px]"
+                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#d6d1c7] bg-white px-2.5 font-mono text-[11px] font-medium text-[#52524e] hover:bg-[#efece6] sm:min-h-[32px] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933]"
               >
                 .md
               </a>
@@ -265,13 +265,13 @@ export function PostReader({
           </div>
 
           {activeEdition.editionNumber > 1 ? (
-            <div className="mt-4 rounded-lg border border-[#e4e0d8] bg-[#efece6]/80 px-4 py-2.5 text-xs leading-relaxed text-[#52524e]">
-              <strong className="text-[#14181c]">Changelog v{activeEdition.editionNumber}:</strong> {activeEdition.changeNote}
+            <div className="mt-4 rounded-lg border border-[#e4e0d8] bg-[#efece6]/80 px-4 py-2.5 text-xs leading-relaxed text-[#52524e] dark:border-[#252e38] dark:bg-[#171d23] dark:text-[#c5ccd4]">
+              <strong className="text-[#14181c] dark:text-[#f7f5f0]">Changelog v{activeEdition.editionNumber}:</strong> {activeEdition.changeNote}
             </div>
           ) : null}
 
           {feedback ? (
-            <div className="mt-4 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a]">
+            <div className="mt-4 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a] dark:border-[#134e4a] dark:bg-[#0f2927] dark:text-[#99f6e4]">
               {feedback}
             </div>
           ) : null}
@@ -347,7 +347,7 @@ export function PostReader({
                   <div
                     key={block.id}
                     id={block.id}
-                    className="group relative rounded-lg px-2 -mx-2 py-1 transition-colors hover:bg-[#efece6]/65"
+                    className="group relative rounded-lg px-2 -mx-2 py-1 transition-colors hover:bg-[#efece6]/65 dark:hover:bg-[#171d23]"
                   >
                     <div dangerouslySetInnerHTML={{ __html: block.html }} />
                     {block.type !== "heading" ? (
@@ -357,7 +357,7 @@ export function PostReader({
                           setPatchTargetBlock({ id: block.id, raw: block.raw });
                           setProposedExcerpt(block.raw);
                         }}
-                        className="-mt-1 mb-2 inline-flex min-h-[26px] items-center rounded text-[11px] font-medium text-[#73706a] underline decoration-[#d6d1c7] underline-offset-4 transition-all hover:text-[#134e4a] hover:decoration-[#134e4a] lg:absolute lg:right-2 lg:top-2 lg:m-0 lg:border lg:border-[#d6d1c7] lg:bg-white lg:px-2 lg:no-underline lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+                        className="-mt-1 mb-2 inline-flex min-h-[26px] items-center rounded text-[11px] font-medium text-[#73706a] underline decoration-[#d6d1c7] underline-offset-4 transition-all hover:text-[#134e4a] hover:decoration-[#134e4a] lg:absolute lg:right-2 lg:top-2 lg:m-0 lg:border lg:border-[#d6d1c7] lg:bg-white lg:px-2 lg:no-underline lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 dark:text-[#9aa4ae] dark:decoration-[#2f3a47] dark:hover:text-[#2dd4bf] lg:dark:border-[#2f3a47] lg:dark:bg-[#101418]"
                       >
                         Suggest patch
                       </button>
@@ -422,12 +422,12 @@ export function PostReader({
             </Card>
           ) : null}
 
-          <section className="mt-12 border-t border-[#e4e0d8] pt-8">
-            <h2 className="bk-serif text-xl font-bold text-[#14181c]">
+          <section className="mt-12 border-t border-[#e4e0d8] pt-8 dark:border-[#252e38]">
+            <h2 className="bk-serif text-xl font-bold text-[#14181c] dark:text-[#f7f5f0]">
               Community Patches ({post.patches.length})
             </h2>
             {post.patches.length === 0 ? (
-              <p className="mt-2 text-sm text-[#52524e]">
+              <p className="mt-2 text-sm text-[#52524e] dark:text-[#c5ccd4]">
                 No patches yet. Use <strong>Suggest patch</strong> on any paragraph above to propose an improvement.
               </p>
             ) : (
@@ -440,11 +440,11 @@ export function PostReader({
                           {patch.status}
                         </Badge>
                         <Badge tone="neutral">{patch.patchType}</Badge>
-                        <span className="text-xs font-medium text-[#14181c]">@{patch.authorHandle}</span>
+                        <span className="text-xs font-medium text-[#14181c] dark:text-[#f7f5f0]">@{patch.authorHandle}</span>
                       </div>
-                      <span className="font-mono text-[11px] text-[#73706a]">#{patch.anchorBlockId}</span>
+                      <span className="font-mono text-[11px] text-[#73706a] dark:text-[#9aa4ae]">#{patch.anchorBlockId}</span>
                     </div>
-                    <p className="mb-3 text-sm text-[#52524e]">{patch.rationale}</p>
+                    <p className="mb-3 text-sm text-[#52524e] dark:text-[#c5ccd4]">{patch.rationale}</p>
                     <DiffView
                       beforeLabel="Original"
                       afterLabel="Proposed"
@@ -495,13 +495,13 @@ export function PostReader({
                   }}
                   className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                     rev.editionNumber === activeEdition.editionNumber
-                      ? "border-[#134e4a] bg-[#e8f0ee] text-[#14181c]"
-                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:bg-[#efece6]"
+                      ? "border-[#134e4a] bg-[#e8f0ee] text-[#14181c] dark:border-[#2dd4bf] dark:bg-[#0f2927] dark:text-[#f7f5f0]"
+                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:bg-[#efece6] dark:border-[#252e38] dark:bg-[#101418] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933]"
                   }`}
                 >
                   <div className="flex items-center justify-between font-semibold tabular-nums">
                     <span>v{rev.editionNumber}</span>
-                    <span className="text-[11px] font-normal text-[#73706a]">
+                    <span className="text-[11px] font-normal text-[#73706a] dark:text-[#9aa4ae]">
                       {new Date(rev.createdAt).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
@@ -509,7 +509,7 @@ export function PostReader({
                       })}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] text-[#52524e]">{rev.changeNote}</p>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-[#52524e] dark:text-[#9aa4ae]">{rev.changeNote}</p>
                 </button>
               ))}
               {post.revisions.length > 6 ? (
@@ -525,13 +525,13 @@ export function PostReader({
           </Card>
 
           <Card className="p-4">
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a] dark:text-[#9aa4ae]">
               Writing Trail
             </h3>
-            <p className="text-xs leading-relaxed text-[#52524e] tabular-nums">
-              Drafted across <strong className="text-[#14181c]">{post.writingTrail.sessions}</strong> sessions,{" "}
-              <strong className="text-[#14181c]">{post.writingTrail.minutes} min</strong>,{" "}
-              <strong className="text-[#14181c]">{post.writingTrail.snapshots}</strong> snapshots.
+            <p className="text-xs leading-relaxed text-[#52524e] tabular-nums dark:text-[#c5ccd4]">
+              Drafted across <strong className="text-[#14181c] dark:text-[#f7f5f0]">{post.writingTrail.sessions}</strong> sessions,{" "}
+              <strong className="text-[#14181c] dark:text-[#f7f5f0]">{post.writingTrail.minutes} min</strong>,{" "}
+              <strong className="text-[#14181c] dark:text-[#f7f5f0]">{post.writingTrail.snapshots}</strong> snapshots.
             </p>
           </Card>
 

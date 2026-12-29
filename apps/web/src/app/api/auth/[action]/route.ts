@@ -1,26 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
+  checkRateLimit,
+  forgotPasswordSchema,
   getPublicAppUrl,
   hashPassword,
   loginSchema,
   randomTokenHex,
   registerSchema,
+  resetPasswordSchema,
+  sendPasswordResetEmail,
   sendVerificationEmail,
   sha256Hex,
+  verifyBotTrap,
   verifyPassword,
   verifyTurnstileToken,
 } from "@branchink/core";
-import { emailVerificationTokens, getDb, isDatabaseConfigured, users } from "@branchink/db";
+import { emailVerificationTokens, getDb, isDatabaseConfigured, passwordResetTokens, users } from "@branchink/db";
 import { clearWebSessionCookie, createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
 
 const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
+const RESET_TTL_MS = 1000 * 60 * 60; // 1 hour
 
 function dbMissingResponse() {
   return NextResponse.json(
     { error: "Service is temporarily unavailable. Please try again later." },
     { status: 503 }
   );
+}
+
+function getClientKey(request: NextRequest, scope: string): string {
+  const ip =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "local";
+  return `${scope}:${ip}`;
+}
+
+function isUniqueViolation(err: unknown): { isUnique: boolean; field: "handle" | "email" | "unknown" } {
+  const pgErr = err as {
+    code?: string;
+    constraint?: string;
+    cause?: { code?: string; constraint?: string; message?: string };
+  };
+  const code = pgErr?.code ?? pgErr?.cause?.code;
+  const detail = `${err instanceof Error ? err.message : ""} ${pgErr?.constraint ?? ""} ${pgErr?.cause?.constraint ?? ""} ${pgErr?.cause?.message ?? ""}`;
+  if (code === "23505" || detail.includes("users_email_uidx") || detail.includes("users_handle_uidx")) {
+    if (detail.includes("users_handle_uidx")) return { isUnique: true, field: "handle" };
+    if (detail.includes("users_email_uidx")) return { isUnique: true, field: "email" };
+    return { isUnique: true, field: "unknown" };
+  }
+  return { isUnique: false, field: "unknown" };
 }
 
 export async function GET(
@@ -50,6 +80,41 @@ export async function GET(
 
     if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
       return NextResponse.json({ error: "Verification link is invalid or expired." }, { status: 400 });
+    }
+
+    if (record.newEmail) {
+      const [taken] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, record.newEmail))
+        .limit(1);
+      if (taken && taken.id !== record.userId) {
+        return NextResponse.json({ error: "That email address is already in use by another account." }, { status: 409 });
+      }
+
+      try {
+        await db
+          .update(users)
+          .set({
+            email: record.newEmail,
+            pendingEmail: null,
+            emailVerified: true,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, record.userId));
+      } catch (err) {
+        if (isUniqueViolation(err).isUnique) {
+          return NextResponse.json({ error: "That email address is already in use." }, { status: 409 });
+        }
+        throw err;
+      }
+
+      await db
+        .update(emailVerificationTokens)
+        .set({ usedAt: new Date() })
+        .where(eq(emailVerificationTokens.id, record.id));
+
+      return NextResponse.json({ ok: true, message: "Your new email address is verified and active." });
     }
 
     await db.update(users).set({ emailVerified: true, updatedAt: new Date() }).where(eq(users.id, record.userId));
@@ -89,12 +154,22 @@ export async function POST(
   const db = getDb();
 
   if (action === "register") {
+    const rate = checkRateLimit({ key: getClientKey(request, "register"), limit: 8, windowMs: 60_000 * 10 });
+    if (!rate.ok) {
+      return NextResponse.json({ error: "Too many attempts. Please wait a moment and try again." }, { status: 429 });
+    }
+
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid registration details." },
         { status: 400 }
       );
+    }
+
+    const trap = verifyBotTrap({ honeypot: parsed.data.website, formLoadedAt: parsed.data.formLoadedAt });
+    if (!trap.ok) {
+      return NextResponse.json({ error: "Verification check failed. Please try again." }, { status: 403 });
     }
 
     const turnstile = await verifyTurnstileToken({
@@ -141,13 +216,10 @@ export async function POST(
         trustTier: "new",
       });
     } catch (err) {
-      const pgErr = err as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string; message?: string } };
-      const code = pgErr?.code ?? pgErr?.cause?.code;
-      const detail = `${err instanceof Error ? err.message : ""} ${pgErr?.constraint ?? ""} ${pgErr?.cause?.constraint ?? ""} ${pgErr?.cause?.message ?? ""}`;
-      if (code === "23505" || detail.includes("users_email_uidx") || detail.includes("users_handle_uidx")) {
-        const isHandle = detail.includes("users_handle_uidx");
+      const uniq = isUniqueViolation(err);
+      if (uniq.isUnique) {
         return NextResponse.json(
-          { error: isHandle ? "That handle is already taken." : "An account with this email already exists." },
+          { error: uniq.field === "handle" ? "That handle is already taken." : "An account with this email already exists." },
           { status: 409 }
         );
       }
@@ -194,12 +266,22 @@ export async function POST(
   }
 
   if (action === "login") {
+    const rate = checkRateLimit({ key: getClientKey(request, "login"), limit: 15, windowMs: 60_000 * 5 });
+    if (!rate.ok) {
+      return NextResponse.json({ error: "Too many sign-in attempts. Please wait a moment." }, { status: 429 });
+    }
+
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid login details." },
         { status: 400 }
       );
+    }
+
+    const trap = verifyBotTrap({ honeypot: parsed.data.website, formLoadedAt: parsed.data.formLoadedAt });
+    if (!trap.ok) {
+      return NextResponse.json({ error: "Verification check failed. Please try again." }, { status: 403 });
     }
 
     const turnstile = await verifyTurnstileToken({
@@ -219,14 +301,21 @@ export async function POST(
       .where(eq(users.email, parsed.data.email))
       .limit(1);
 
-    // Generic error message prevents user enumeration.
-    if (!user || !user.passwordHash || user.status !== "active") {
+    // Generic error message prevents user enumeration prior to password verification.
+    if (!user || !user.passwordHash) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
     const valid = await verifyPassword(parsed.data.password, user.passwordHash);
     if (!valid) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    }
+
+    if (user.status === "banned") {
+      return NextResponse.json({ error: "Your account has been banned from BranchInk." }, { status: 403 });
+    }
+    if (user.status === "suspended") {
+      return NextResponse.json({ error: "Your account is currently suspended." }, { status: 403 });
     }
 
     const response = NextResponse.json({
@@ -248,6 +337,141 @@ export async function POST(
     });
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
+  }
+
+  if (action === "forgot-password") {
+    const rate = checkRateLimit({ key: getClientKey(request, "forgot"), limit: 5, windowMs: 60_000 * 15 });
+    if (!rate.ok) {
+      return NextResponse.json({ error: "Too many reset requests. Please wait and try again." }, { status: 429 });
+    }
+
+    const parsed = forgotPasswordSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Enter a valid email address." },
+        { status: 400 }
+      );
+    }
+
+    const trap = verifyBotTrap({ honeypot: parsed.data.website, formLoadedAt: parsed.data.formLoadedAt });
+    if (!trap.ok) {
+      return NextResponse.json({ error: "Verification check failed. Please try again." }, { status: 403 });
+    }
+
+    const turnstile = await verifyTurnstileToken({
+      token: parsed.data.turnstileToken,
+      secretKey: process.env.TURNSTILE_SECRET_KEY,
+      expectedAction: "forgot_password",
+      expectedHostnamesCsv: process.env.TURNSTILE_HOSTNAMES,
+      remoteIp: request.headers.get("cf-connecting-ip") ?? undefined,
+    });
+    if (!turnstile.ok) {
+      return NextResponse.json({ error: "Bot verification failed." }, { status: 403 });
+    }
+
+    const [user] = await db
+      .select({ id: users.id, name: users.name, email: users.email, status: users.status })
+      .from(users)
+      .where(eq(users.email, parsed.data.email))
+      .limit(1);
+
+    if (user && user.status === "active") {
+      await db
+        .update(passwordResetTokens)
+        .set({ usedAt: new Date() })
+        .where(and(eq(passwordResetTokens.userId, user.id), isNull(passwordResetTokens.usedAt)));
+
+      const rawToken = randomTokenHex(32);
+      const tokenHash = await sha256Hex(rawToken);
+      await db.insert(passwordResetTokens).values({
+        id: crypto.randomUUID(),
+        userId: user.id,
+        tokenHash,
+        expiresAt: new Date(Date.now() + RESET_TTL_MS),
+      });
+
+      const appUrl = getPublicAppUrl();
+      const resetUrl = `${appUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+      await sendPasswordResetEmail({
+        apiKey: process.env.RESEND_API_KEY ?? "",
+        from: process.env.RESEND_FROM_EMAIL ?? "",
+        to: user.email,
+        name: user.name,
+        resetUrl,
+      });
+    }
+
+    // Always return identical message to prevent email enumeration.
+    return NextResponse.json({
+      ok: true,
+      message: "If an account exists for that email, a password reset link has been sent.",
+    });
+  }
+
+  if (action === "reset-password") {
+    const rate = checkRateLimit({ key: getClientKey(request, "reset"), limit: 10, windowMs: 60_000 * 15 });
+    if (!rate.ok) {
+      return NextResponse.json({ error: "Too many attempts. Please try again shortly." }, { status: 429 });
+    }
+
+    const parsed = resetPasswordSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid reset details." },
+        { status: 400 }
+      );
+    }
+
+    const trap = verifyBotTrap({ honeypot: parsed.data.website, formLoadedAt: parsed.data.formLoadedAt });
+    if (!trap.ok) {
+      return NextResponse.json({ error: "Verification check failed. Please try again." }, { status: 403 });
+    }
+
+    const turnstile = await verifyTurnstileToken({
+      token: parsed.data.turnstileToken,
+      secretKey: process.env.TURNSTILE_SECRET_KEY,
+      expectedAction: "reset_password",
+      expectedHostnamesCsv: process.env.TURNSTILE_HOSTNAMES,
+      remoteIp: request.headers.get("cf-connecting-ip") ?? undefined,
+    });
+    if (!turnstile.ok) {
+      return NextResponse.json({ error: "Bot verification failed." }, { status: 403 });
+    }
+
+    const tokenHash = await sha256Hex(parsed.data.token);
+    const [record] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(eq(passwordResetTokens.tokenHash, tokenHash))
+      .limit(1);
+
+    if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
+      return NextResponse.json({ error: "This reset link is invalid or has expired." }, { status: 400 });
+    }
+
+    const [user] = await db
+      .select({ id: users.id, status: users.status })
+      .from(users)
+      .where(eq(users.id, record.userId))
+      .limit(1);
+    if (!user || user.status !== "active") {
+      return NextResponse.json({ error: "Unable to reset password for this account." }, { status: 403 });
+    }
+
+    const passwordHash = await hashPassword(parsed.data.password);
+    await db
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, user.id));
+    await db
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(and(eq(passwordResetTokens.userId, user.id), isNull(passwordResetTokens.usedAt)));
+
+    return NextResponse.json({
+      ok: true,
+      message: "Your password has been updated. You can now sign in.",
+    });
   }
 
   return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -5,6 +5,7 @@ export * from "./diff";
 export * from "./headers";
 export * from "./email";
 export * from "./turnstile";
+export * from "./bot-guard";
 export * from "./types";
 export * from "./cloudinary";
 export * from "./config";

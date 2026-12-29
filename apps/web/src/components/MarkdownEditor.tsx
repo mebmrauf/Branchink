@@ -114,14 +114,14 @@ export function MarkdownEditor() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="pine">Edition v1</Badge>
-          <span className="font-mono text-xs text-[#73706a] tabular-nums">
-            Trail: <strong className="text-[#14181c]">{snapshots}</strong> snapshots,{" "}
-            <strong className="text-[#14181c]">{minutes}m</strong>
+          <span className="font-mono text-xs text-[#73706a] tabular-nums dark:text-[#9aa4ae]">
+            Trail: <strong className="text-[#14181c] dark:text-[#f7f5f0]">{snapshots}</strong> snapshots,{" "}
+            <strong className="text-[#14181c] dark:text-[#f7f5f0]">{minutes}m</strong>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#d6d1c7] bg-white px-3 py-1.5 text-xs font-medium text-[#14181c] transition-colors hover:bg-[#efece6] sm:min-h-[32px]">
+          <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#d6d1c7] bg-white px-3 py-1.5 text-xs font-medium text-[#14181c] transition-colors hover:bg-[#efece6] sm:min-h-[32px] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#e7e5e0] dark:hover:bg-[#1f2933]">
             Upload image
             <input
               type="file"
@@ -134,18 +134,18 @@ export function MarkdownEditor() {
               }}
             />
           </label>
-          <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden">
+          <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden dark:border-[#252e38] dark:bg-[#101418]">
             <button
               type="button"
               onClick={() => setTab("write")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "write" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "write" ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]" : "text-[#52524e] dark:text-[#9aa4ae]"}`}
             >
               Write
             </button>
             <button
               type="button"
               onClick={() => setTab("preview")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "preview" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "preview" ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]" : "text-[#52524e] dark:text-[#9aa4ae]"}`}
             >
               Preview
             </button>
@@ -168,33 +168,33 @@ export function MarkdownEditor() {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Title of your living post"
           required
-          className="bk-serif w-full text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] placeholder:text-[#a8a29e] focus:outline-none"
+          className="bk-serif w-full bg-transparent text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] placeholder:text-[#a8a29e] focus:outline-none dark:text-[#f7f5f0] dark:placeholder:text-[#64707d]"
         />
         <input
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           placeholder="One-sentence summary shown in the index and diff header"
           required
-          className="w-full border-b border-[#e4e0d8] pb-3 text-sm text-[#52524e] placeholder:text-[#a8a29e] focus:border-[#134e4a] focus:outline-none"
+          className="w-full border-b border-[#e4e0d8] bg-transparent pb-3 text-sm text-[#52524e] placeholder:text-[#a8a29e] focus:border-[#134e4a] focus:outline-none dark:border-[#252e38] dark:text-[#c5ccd4] dark:placeholder:text-[#64707d]"
         />
 
         <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
           <label className="space-y-1">
-            <span className="font-medium text-[#52524e]">Tags (comma-separated)</span>
+            <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Tags (comma-separated)</span>
             <input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. architecture, security, guides"
-              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
             />
           </label>
           <label className="space-y-1">
-            <span className="font-medium text-[#52524e]">Freshness Stamp (stack tested on)</span>
+            <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Freshness Stamp (stack tested on)</span>
             <input
               value={freshness}
               onChange={(e) => setFreshness(e.target.value)}
               placeholder="e.g. Node 22, TypeScript 5"
-              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
             />
           </label>
         </div>
@@ -202,7 +202,7 @@ export function MarkdownEditor() {
         {/* Side-by-side on desktop, tabbed on mobile/tablet */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className={tab === "write" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block dark:text-[#9aa4ae]">
               Markdown Source
             </div>
             <textarea
@@ -210,16 +210,16 @@ export function MarkdownEditor() {
               onChange={(e) => setContentMd(e.target.value)}
               rows={16}
               required
-              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0] dark:focus:bg-[#101418]"
             />
           </div>
 
           <div className={tab === "preview" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block dark:text-[#9aa4ae]">
               Live Preview
             </div>
             <div
-              className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5"
+              className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5 dark:border-[#252e38] dark:bg-[#101418]"
               dangerouslySetInnerHTML={{ __html: previewHtml }}
             />
           </div>
