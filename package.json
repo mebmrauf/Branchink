@@ -2,7 +2,8 @@
   "name": "branchink",
   "version": "0.1.0",
   "private": true,
-  "description": "Living, forkable posts — Git-style evolution for human writing, without GitHub's friction.",
+  "license": "MIT",
+  "description": "Living, forkable posts: Git-style evolution for human writing, without GitHub's friction.",
   "workspaces": [
     "apps/*",
     "packages/*"
