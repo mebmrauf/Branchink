@@ -6,7 +6,15 @@ import { auditLogs, getDb, isDatabaseConfigured, posts, reports, users } from "@
 import { getCurrentAdminSession } from "@/lib/admin-auth";
 
 const moderationActionSchema = z.object({
-  action: z.enum(["remove_post", "restore_post", "suspend_user", "activate_user", "resolve_report", "dismiss_report"]),
+  action: z.enum([
+    "remove_post",
+    "restore_post",
+    "suspend_user",
+    "ban_user",
+    "activate_user",
+    "resolve_report",
+    "dismiss_report",
+  ]),
   targetId: z.string().min(1).max(128),
   reason: z.string().trim().min(3, "Provide an audit reason.").max(280),
 });
@@ -52,6 +60,10 @@ export async function POST(request: NextRequest) {
       break;
     case "suspend_user":
       await db.update(users).set({ status: "suspended", updatedAt: new Date() }).where(eq(users.id, targetId));
+      targetType = "user";
+      break;
+    case "ban_user":
+      await db.update(users).set({ status: "banned", updatedAt: new Date() }).where(eq(users.id, targetId));
       targetType = "user";
       break;
     case "activate_user":

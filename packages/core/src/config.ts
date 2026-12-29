@@ -17,6 +17,7 @@ export const APP_LIMITS = {
   maxCommentDepth: 4,
   adminAuditRows: 10,
   adminReportRows: 10,
+  adminUserRows: 25,
 } as const;
 
 export function getAppLimits() {

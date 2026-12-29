@@ -48,7 +48,7 @@ export function Logo({ inverted = false, subtitle }: LogoProps) {
       <span className="flex flex-col leading-none">
         <span
           className={`text-[15px] font-bold tracking-[-0.02em] ${
-            inverted ? "text-[#f7f5f0]" : "text-[#14181c]"
+            inverted ? "text-[#f7f5f0]" : "text-[#14181c] dark:text-[#f7f5f0]"
           }`}
         >
           BranchInk
@@ -56,7 +56,7 @@ export function Logo({ inverted = false, subtitle }: LogoProps) {
         {subtitle ? (
           <span
             className={`mt-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] ${
-              inverted ? "text-[#2dd4bf]" : "text-[#134e4a]"
+              inverted ? "text-[#2dd4bf]" : "text-[#134e4a] dark:text-[#2dd4bf]"
             }`}
           >
             {subtitle}

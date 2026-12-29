@@ -9,7 +9,14 @@ export function ModerationActionButton({
   label,
   tone = "neutral",
 }: {
-  action: "remove_post" | "restore_post" | "suspend_user" | "activate_user" | "resolve_report" | "dismiss_report";
+  action:
+    | "remove_post"
+    | "restore_post"
+    | "suspend_user"
+    | "ban_user"
+    | "activate_user"
+    | "resolve_report"
+    | "dismiss_report";
   targetId: string;
   label: string;
   tone?: "neutral" | "danger" | "pine";
@@ -18,7 +25,7 @@ export function ModerationActionButton({
   const [busy, setBusy] = useState(false);
 
   async function runAction() {
-    const reason = window.prompt(`Reason for "${label}" (logged to immutable audit_logs):`, `${label} via Admin Console`);
+    const reason = window.prompt(`Reason for "${label}":`, `${label} via Admin Console`);
     if (!reason || reason.trim().length < 3) return;
     setBusy(true);
     const res = await fetch("/api/moderation", {

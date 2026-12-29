@@ -61,9 +61,9 @@ export function CommentsSection({
   }
 
   return (
-    <section className="mt-12 border-t border-[#e4e0d8] pt-8">
+    <section className="mt-12 border-t border-[#e4e0d8] pt-8 dark:border-[#252e38]">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="bk-serif text-xl font-bold text-[#14181c]">
+        <h2 className="bk-serif text-xl font-bold text-[#14181c] dark:text-[#f7f5f0]">
           Discussion ({comments.length})
         </h2>
       </div>
@@ -88,8 +88,8 @@ export function CommentsSection({
                   onClick={() => setReplyType(type)}
                   className={`min-h-[30px] rounded-md border px-2.5 text-xs font-medium capitalize transition-colors ${
                     replyType === type
-                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0]"
-                      : "border-[#d6d1c7] bg-white text-[#52524e] hover:bg-[#efece6]"
+                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0] dark:border-[#0f766e] dark:bg-[#0f766e]"
+                      : "border-[#d6d1c7] bg-white text-[#52524e] hover:bg-[#efece6] dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933]"
                   }`}
                 >
                   {type}
@@ -103,7 +103,7 @@ export function CommentsSection({
               rows={3}
               required
               placeholder="Share a question, counterpoint, or real-world experience..."
-              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 text-sm text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 text-sm text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0] dark:focus:border-[#2dd4bf]"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,8 +117,8 @@ export function CommentsSection({
           </form>
         </Card>
       ) : (
-        <div className="mb-6 rounded-lg border border-[#e4e0d8] bg-white px-4 py-3 text-xs text-[#52524e]">
-          <Link href="/auth" className="font-semibold text-[#134e4a] underline underline-offset-2">
+        <div className="mb-6 rounded-lg border border-[#e4e0d8] bg-white px-4 py-3 text-xs text-[#52524e] dark:border-[#252e38] dark:bg-[#171d23] dark:text-[#c5ccd4]">
+          <Link href="/auth" className="font-semibold text-[#134e4a] underline underline-offset-2 dark:text-[#2dd4bf]">
             Sign in
           </Link>{" "}
           to join the discussion or submit a reply.
@@ -135,19 +135,19 @@ export function CommentsSection({
               <div
                 key={comment.id}
                 style={{ marginLeft: `${indent}px` }}
-                className="rounded-lg border border-[#e4e0d8] bg-white p-4"
+                className="rounded-lg border border-[#e4e0d8] bg-white p-4 dark:border-[#252e38] dark:bg-[#171d23]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/u/${comment.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a]">
+                    <Link href={`/u/${comment.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a] dark:text-[#f7f5f0] dark:hover:text-[#2dd4bf]">
                       {comment.authorName}
                     </Link>
-                    <span className="text-[#73706a]">@{comment.authorHandle}</span>
+                    <span className="text-[#73706a] dark:text-[#9aa4ae]">@{comment.authorHandle}</span>
                     {comment.replyType !== "general" ? (
                       <Badge tone={toneForReply(comment.replyType)}>{comment.replyType}</Badge>
                     ) : null}
                   </div>
-                  <time className="font-mono text-[11px] text-[#73706a] tabular-nums">
+                  <time className="font-mono text-[11px] text-[#73706a] tabular-nums dark:text-[#9aa4ae]">
                     {new Date(comment.createdAt).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -155,14 +155,14 @@ export function CommentsSection({
                     })}
                   </time>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#292c2f]">
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#292c2f] dark:text-[#d4dde5]">
                   {comment.bodyMd}
                 </p>
                 {isSignedIn && comment.depth < 4 ? (
                   <button
                     type="button"
                     onClick={() => setReplyToId(comment.id)}
-                    className="mt-2 text-[11px] font-medium text-[#134e4a] hover:underline"
+                    className="mt-2 text-[11px] font-medium text-[#134e4a] hover:underline dark:text-[#2dd4bf]"
                   >
                     Reply
                   </button>

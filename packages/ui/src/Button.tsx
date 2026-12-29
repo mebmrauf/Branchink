@@ -5,13 +5,13 @@ type ButtonSize = "sm" | "md";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#134e4a] text-[#f7f5f0] hover:bg-[#0f3f3c] border-[#134e4a] shadow-[0_1px_2px_rgba(20,24,28,0.12)]",
+    "bg-[#134e4a] text-[#f7f5f0] hover:bg-[#0f3f3c] border-[#134e4a] shadow-[0_1px_2px_rgba(20,24,28,0.12)] dark:bg-[#0f766e] dark:border-[#0f766e] dark:hover:bg-[#14b8a6] dark:hover:border-[#14b8a6]",
   secondary:
-    "bg-white text-[#14181c] border-[#d6d1c7] hover:bg-[#efece6] hover:border-[#c6c0b4]",
+    "bg-white text-[#14181c] border-[#d6d1c7] hover:bg-[#efece6] hover:border-[#c6c0b4] dark:bg-[#171d23] dark:text-[#e7e5e0] dark:border-[#2f3a47] dark:hover:bg-[#1f2933]",
   ghost:
-    "bg-transparent text-[#52524e] border-transparent hover:bg-[#efece6] hover:text-[#14181c]",
+    "bg-transparent text-[#52524e] border-transparent hover:bg-[#efece6] hover:text-[#14181c] dark:text-[#c5ccd4] dark:hover:bg-[#171d23] dark:hover:text-[#f7f5f0]",
   danger:
-    "bg-[#881337] text-white border-[#881337] hover:bg-[#70102d]",
+    "bg-[#881337] text-white border-[#881337] hover:bg-[#70102d] dark:bg-[#9f1239] dark:border-[#9f1239] dark:hover:bg-[#be123c]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { getPublicAppUrl } from "@branchink/core";
+import { getDb, isDatabaseConfigured, users } from "@branchink/db";
 import { Badge, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
 import { ProfileEditor } from "@/components/ProfileEditor";
@@ -40,10 +42,24 @@ export default async function AuthorProfilePage({
   if (!profile) notFound();
 
   const isOwnProfile = session?.handle === profile.handle;
+  let ownAccount: { email: string; pendingEmail: string | null; emailVerified: boolean } | null = null;
+  if (isOwnProfile && session && mode === "neon" && isDatabaseConfigured()) {
+    const db = getDb();
+    const [row] = await db
+      .select({
+        email: users.email,
+        pendingEmail: users.pendingEmail,
+        emailVerified: users.emailVerified,
+      })
+      .from(users)
+      .where(eq(users.id, session.sub))
+      .limit(1);
+    if (row) ownAccount = row;
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
-      <Link href="/" className="text-xs font-medium text-[#52524e] hover:text-[#14181c]">
+      <Link href="/" className="text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]">
         ← Back to index
       </Link>
 
@@ -63,10 +79,10 @@ export default async function AuthorProfilePage({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="bk-serif text-2xl font-bold text-[#14181c]">{profile.name}</h1>
+                <h1 className="bk-serif text-2xl font-bold text-[#14181c] dark:text-[#f7f5f0]">{profile.name}</h1>
                 <Badge tone="neutral">@{profile.handle}</Badge>
               </div>
-              <p className="mt-1 max-w-xl text-sm text-[#52524e]">
+              <p className="mt-1 max-w-xl text-sm text-[#52524e] dark:text-[#c5ccd4]">
                 {profile.bio || "Author on BranchInk publishing living, forkable posts."}
               </p>
             </div>
@@ -74,7 +90,7 @@ export default async function AuthorProfilePage({
           {mode === "demo" ? <Badge tone="ochre">Sample profile</Badge> : null}
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-[#e4e0d8] pt-5 sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-[#e4e0d8] pt-5 sm:grid-cols-4 dark:border-[#252e38]">
           {[
             { label: "Living Posts", value: profile.stats.posts },
             { label: "Editions", value: profile.stats.editions },
@@ -82,10 +98,10 @@ export default async function AuthorProfilePage({
             { label: "Forks Created", value: profile.stats.forksCreated },
           ].map((stat) => (
             <div key={stat.label}>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a]">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] dark:text-[#9aa4ae]">
                 {stat.label}
               </dt>
-              <dd className="mt-1 font-mono text-2xl font-bold text-[#14181c] tabular-nums">
+              <dd className="mt-1 font-mono text-2xl font-bold text-[#14181c] tabular-nums dark:text-[#f7f5f0]">
                 {stat.value}
               </dd>
             </div>
@@ -93,16 +109,20 @@ export default async function AuthorProfilePage({
         </dl>
       </Card>
 
-      {isOwnProfile && mode === "neon" ? (
+      {isOwnProfile && mode === "neon" && ownAccount ? (
         <ProfileEditor
           initialName={profile.name}
+          initialHandle={profile.handle}
+          initialEmail={ownAccount.email}
+          initialPendingEmail={ownAccount.pendingEmail}
+          emailVerified={ownAccount.emailVerified}
           initialBio={profile.bio}
           initialImageUrl={profile.imageUrl}
         />
       ) : null}
 
       <section>
-        <h2 className="mb-3 border-b border-[#14181c] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c]">
+        <h2 className="mb-3 border-b border-[#14181c] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:border-[#2f3a47] dark:text-[#e7e5e0]">
           Published Living Posts ({posts.length})
         </h2>
         {posts.length === 0 ? (
