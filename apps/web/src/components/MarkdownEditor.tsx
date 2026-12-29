@@ -6,6 +6,11 @@ import { renderSafeMarkdownHtml } from "@branchink/core/markdown";
 import type { PostVisibility } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 import { VisibilitySelect } from "./VisibilitySelect";
+import {
+  describeOptimization,
+  optimizeImageForUpload,
+  POST_IMAGE_OPTIMIZE,
+} from "@/lib/image-optimize";
 
 export function MarkdownEditor() {
   const router = useRouter();
@@ -42,6 +47,20 @@ export function MarkdownEditor() {
 
   async function handleImageUpload(file: File) {
     setBusy(true);
+    setStatus({ kind: "info", text: "Optimizing image..." });
+
+    let optimized;
+    try {
+      optimized = await optimizeImageForUpload(file, POST_IMAGE_OPTIMIZE);
+    } catch (err) {
+      setBusy(false);
+      setStatus({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Could not process image.",
+      });
+      return;
+    }
+
     setStatus({ kind: "info", text: "Uploading image..." });
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
     const sig = (await sigRes.json()) as {
@@ -59,13 +78,13 @@ export function MarkdownEditor() {
       setStatus({ kind: "error", text: sig.error ?? "Image upload unavailable." });
       return;
     }
-    if (sig.maxBytes && file.size > sig.maxBytes) {
+    if (sig.maxBytes && optimized.file.size > sig.maxBytes) {
       setBusy(false);
-      setStatus({ kind: "error", text: "Image must be 5 MB or smaller." });
+      setStatus({ kind: "error", text: "Optimized image must be 5 MB or smaller." });
       return;
     }
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", optimized.file);
     formData.append("api_key", sig.apiKey ?? "");
     formData.append("timestamp", String(sig.timestamp ?? ""));
     formData.append("folder", sig.folder ?? "branchink");
@@ -79,8 +98,12 @@ export function MarkdownEditor() {
       setStatus({ kind: "error", text: uploadData.error?.message ?? "Image upload failed." });
       return;
     }
-    setContentMd((prev) => `${prev}\n\n![${file.name.replace(/\.[^.]+$/, "")}](${uploadData.secure_url})`);
-    setStatus({ kind: "ok", text: "Image uploaded and inserted into Markdown." });
+    const alt = file.name.replace(/\.[^.]+$/, "") || "image";
+    setContentMd((prev) => `${prev}\n\n![${alt}](${uploadData.secure_url})`);
+    setStatus({
+      kind: "ok",
+      text: `Image uploaded (${describeOptimization(optimized)}) and inserted into Markdown.`,
+    });
   }
 
   async function handlePublish(e: React.FormEvent) {
@@ -126,10 +149,15 @@ export function MarkdownEditor() {
 
         <div className="flex flex-wrap items-center gap-2">
           <VisibilitySelect value={visibility} onChange={setVisibility} align="left" />
-          <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] whitespace-nowrap transition-colors hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:bg-[#1e2936]">
+          <label
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] whitespace-nowrap transition-colors hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:bg-[#1e2936] ${
+              busy ? "pointer-events-none opacity-60" : ""
+            }`}
+          >
             Upload image
             <input
               type="file"
+              disabled={busy}
               accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={(e) => {

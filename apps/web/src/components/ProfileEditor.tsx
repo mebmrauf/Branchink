@@ -4,6 +4,11 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card } from "@branchink/ui";
 import { CheckCircleIcon } from "./Icons";
+import {
+  AVATAR_IMAGE_OPTIMIZE,
+  describeOptimization,
+  optimizeImageForUpload,
+} from "@/lib/image-optimize";
 
 export function ProfileEditor({
   initialName,
@@ -53,6 +58,20 @@ export function ProfileEditor({
 
   async function handleAvatarUpload(file: File) {
     setBusy(true);
+    setStatus({ kind: "ok", text: "Optimizing photo..." });
+
+    let optimized;
+    try {
+      optimized = await optimizeImageForUpload(file, AVATAR_IMAGE_OPTIMIZE);
+    } catch (err) {
+      setBusy(false);
+      setStatus({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Could not process photo.",
+      });
+      return;
+    }
+
     setStatus({ kind: "ok", text: "Uploading photo..." });
 
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
@@ -73,14 +92,14 @@ export function ProfileEditor({
       return;
     }
 
-    if (sig.maxBytes && file.size > sig.maxBytes) {
+    if (sig.maxBytes && optimized.file.size > sig.maxBytes) {
       setBusy(false);
-      setStatus({ kind: "error", text: "Image must be 5 MB or smaller." });
+      setStatus({ kind: "error", text: "Optimized image must be 5 MB or smaller." });
       return;
     }
 
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", optimized.file);
     formData.append("api_key", sig.apiKey ?? "");
     formData.append("timestamp", String(sig.timestamp ?? ""));
     formData.append("folder", sig.folder ?? "branchink");
@@ -97,7 +116,10 @@ export function ProfileEditor({
     }
 
     setImageUrl(uploadData.secure_url);
-    setStatus({ kind: "ok", text: "Photo ready. Click Save changes to apply." });
+    setStatus({
+      kind: "ok",
+      text: `Photo ready (${describeOptimization(optimized)}). Click Save changes to apply.`,
+    });
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -253,7 +275,7 @@ export function ProfileEditor({
                 ) : null}
               </div>
               <p className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
-                JPG, PNG, WebP, or GIF. Max 5 MB. Click Save changes below to keep updates.
+                JPG, PNG, WebP, or GIF. Automatically resized and optimized to WebP. Click Save changes below to keep updates.
               </p>
             </div>
           </div>
