@@ -15,7 +15,9 @@ import { getCurrentWebSession } from "@/lib/session";
 
 export async function GET() {
   const data = await listLivingPosts();
-  return NextResponse.json(data);
+  return NextResponse.json(data, {
+    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -29,6 +31,9 @@ export async function POST(request: NextRequest) {
   const session = await getCurrentWebSession();
   if (!session) {
     return NextResponse.json({ error: "Sign in to publish a living post." }, { status: 401 });
+  }
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before publishing." }, { status: 403 });
   }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postCreate, session.sub);
   if (limited) return limited;
@@ -55,33 +60,34 @@ export async function POST(request: NextRequest) {
   const renderedHtml = renderSafeMarkdownHtml(parsed.data.contentMd);
   const contentSha256 = (await sha256Hex(parsed.data.contentMd)).slice(0, 16);
 
-  await db.insert(posts).values({
-    id: postId,
-    authorId: session.sub,
-    slug,
-    status: "published",
-    currentRevisionId: revisionId,
-    editionCount: 1,
-    rootPostId: postId,
-    freshnessStack: parsed.data.freshnessStack,
-    writingSessions: parsed.data.writingSessions,
-    writingMinutes: parsed.data.writingMinutes,
-    snapshotCount: parsed.data.snapshotCount,
-  });
-
-  await db.insert(postRevisions).values({
-    id: revisionId,
-    postId,
-    editionNumber: 1,
-    authorId: session.sub,
-    title: parsed.data.title,
-    summary: parsed.data.summary,
-    contentMd: parsed.data.contentMd,
-    renderedHtml,
-    contentSha256,
-    changeNote: "Initial edition",
-    isMistakeCorrection: false,
-  });
+  await db.batch([
+    db.insert(posts).values({
+      id: postId,
+      authorId: session.sub,
+      slug,
+      status: "published",
+      currentRevisionId: revisionId,
+      editionCount: 1,
+      rootPostId: postId,
+      freshnessStack: parsed.data.freshnessStack,
+      writingSessions: parsed.data.writingSessions,
+      writingMinutes: parsed.data.writingMinutes,
+      snapshotCount: parsed.data.snapshotCount,
+    }),
+    db.insert(postRevisions).values({
+      id: revisionId,
+      postId,
+      editionNumber: 1,
+      authorId: session.sub,
+      title: parsed.data.title,
+      summary: parsed.data.summary,
+      contentMd: parsed.data.contentMd,
+      renderedHtml,
+      contentSha256,
+      changeNote: "Initial edition",
+      isMistakeCorrection: false,
+    }),
+  ]);
 
   for (const rawTag of parsed.data.tags) {
     const [existingTag] = await db.select().from(tags).where(eq(tags.name, rawTag)).limit(1);

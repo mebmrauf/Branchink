@@ -110,6 +110,7 @@ export interface SessionPayload {
   role: "reader" | "author" | "moderator" | "admin";
   email: string;
   handle?: string;
+  emailVerified?: boolean;
   exp: number;
 }
 

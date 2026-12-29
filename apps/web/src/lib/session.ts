@@ -61,6 +61,7 @@ export async function getCurrentWebSession(): Promise<SessionPayload | null> {
           email: users.email,
           handle: users.handle,
           role: users.role,
+          emailVerified: users.emailVerified,
         })
         .from(users)
         .where(eq(users.id, payload.sub))
@@ -75,6 +76,7 @@ export async function getCurrentWebSession(): Promise<SessionPayload | null> {
         email: row.email,
         handle: row.handle,
         role: row.role,
+        emailVerified: row.emailVerified,
       };
     } catch {
       return null;

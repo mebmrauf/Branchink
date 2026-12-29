@@ -10,7 +10,7 @@ import {
 } from "@branchink/core";
 import { consumeDbRateLimit } from "@branchink/db";
 
-const STRICT_GLOBAL_POLICIES = new Set(["auth_login", "auth_register", "auth_forgot_password", "auth_reset_password", "profile_password", "profile_delete", "report_submit"]);
+const STRICT_GLOBAL_POLICIES = new Set(["auth_login", "auth_register", "auth_forgot_password", "auth_reset_password", "auth_resend_verify", "profile_password", "profile_delete", "report_submit"]);
 
 function getEdgeLimiter(bucket: RateLimitPolicy["edgeBucket"]): CfRateLimiterBinding | null {
   try {

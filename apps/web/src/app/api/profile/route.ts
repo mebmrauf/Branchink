@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import {
+  buildEmailChangeEmail,
   CLOUDINARY_DEFAULT_FOLDER,
   deleteAccountSchema,
   destroyCloudinaryImage,
@@ -9,7 +10,6 @@ import {
   isValidCloudinaryImageUrl,
   randomTokenHex,
   RATE_LIMIT_POLICIES,
-  sendEmailChangeVerificationEmail,
   sha256Hex,
   updateProfileSchema,
   verifyPassword,
@@ -18,6 +18,7 @@ import {
 import {
   comments,
   emailVerificationTokens,
+  enqueueAndAttemptEmail,
   getDb,
   isDatabaseConfigured,
   oauthAccounts,
@@ -181,12 +182,17 @@ export async function PATCH(request: NextRequest) {
 
     const appUrl = getPublicAppUrl();
     const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
-    const emailResult = await sendEmailChangeVerificationEmail({
-      apiKey: process.env.RESEND_API_KEY ?? "",
-      from: process.env.RESEND_FROM_EMAIL ?? "",
-      to: requestedEmail,
-      name: parsed.data.name,
-      verifyUrl,
+    const emailResult = await enqueueAndAttemptEmail({
+      kind: "change_email",
+      message: buildEmailChangeEmail({
+        to: requestedEmail,
+        name: parsed.data.name,
+        verifyUrl,
+      }),
+      transport: {
+        apiKey: process.env.RESEND_API_KEY ?? "",
+        from: process.env.RESEND_FROM_EMAIL ?? "",
+      },
     });
     verificationSent = emailResult.ok;
   }
@@ -291,18 +297,20 @@ export async function DELETE(request: NextRequest) {
     }
   }
 
-  // Explicitly erase all related user data before deleting the user record.
-  await db.delete(posts).where(eq(posts.authorId, user.id));
-  await db.delete(postRevisions).where(eq(postRevisions.authorId, user.id));
-  await db.delete(patches).where(eq(patches.authorId, user.id));
-  await db.delete(postCoauthors).where(eq(postCoauthors.userId, user.id));
-  await db.delete(comments).where(eq(comments.authorId, user.id));
-  await db.delete(reactions).where(eq(reactions.userId, user.id));
-  await db.delete(reports).where(eq(reports.reporterId, user.id));
-  await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, user.id));
-  await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, user.id));
-  await db.delete(oauthAccounts).where(eq(oauthAccounts.userId, user.id));
-  await db.delete(users).where(eq(users.id, user.id));
+  // Atomically erase all related user data in a single Neon HTTP batch transaction.
+  await db.batch([
+    db.delete(posts).where(eq(posts.authorId, user.id)),
+    db.delete(postRevisions).where(eq(postRevisions.authorId, user.id)),
+    db.delete(patches).where(eq(patches.authorId, user.id)),
+    db.delete(postCoauthors).where(eq(postCoauthors.userId, user.id)),
+    db.delete(comments).where(eq(comments.authorId, user.id)),
+    db.delete(reactions).where(eq(reactions.userId, user.id)),
+    db.delete(reports).where(eq(reports.reporterId, user.id)),
+    db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, user.id)),
+    db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, user.id)),
+    db.delete(oauthAccounts).where(eq(oauthAccounts.userId, user.id)),
+    db.delete(users).where(eq(users.id, user.id)),
+  ]);
 
   // Destroy Cloudinary avatar only after DB erasure succeeds.
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();

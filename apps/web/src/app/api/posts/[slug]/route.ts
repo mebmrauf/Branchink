@@ -15,7 +15,9 @@ export async function GET(
   if (!result.post) {
     return NextResponse.json({ error: "Post not found." }, { status: 404 });
   }
-  return NextResponse.json(result);
+  return NextResponse.json(result, {
+    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+  });
 }
 
 /**
@@ -31,6 +33,9 @@ export async function PATCH(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before editing posts." }, { status: 403 });
+  }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postUpdate, session.sub);
   if (limited) return limited;
 
@@ -62,29 +67,30 @@ export async function PATCH(
   const renderedHtml = renderSafeMarkdownHtml(parsed.data.contentMd);
   const contentSha256 = (await sha256Hex(parsed.data.contentMd)).slice(0, 16);
 
-  await db.insert(postRevisions).values({
-    id: revisionId,
-    postId: post.id,
-    editionNumber: nextEdition,
-    authorId: session.sub,
-    title: parsed.data.title,
-    summary: parsed.data.summary,
-    contentMd: parsed.data.contentMd,
-    renderedHtml,
-    contentSha256,
-    changeNote: parsed.data.changeNote,
-    isMistakeCorrection: parsed.data.isMistakeCorrection,
-  });
-
-  await db
-    .update(posts)
-    .set({
-      currentRevisionId: revisionId,
-      editionCount: nextEdition,
-      lastVerifiedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(posts.id, post.id));
+  await db.batch([
+    db.insert(postRevisions).values({
+      id: revisionId,
+      postId: post.id,
+      editionNumber: nextEdition,
+      authorId: session.sub,
+      title: parsed.data.title,
+      summary: parsed.data.summary,
+      contentMd: parsed.data.contentMd,
+      renderedHtml,
+      contentSha256,
+      changeNote: parsed.data.changeNote,
+      isMistakeCorrection: parsed.data.isMistakeCorrection,
+    }),
+    db
+      .update(posts)
+      .set({
+        currentRevisionId: revisionId,
+        editionCount: nextEdition,
+        lastVerifiedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(posts.id, post.id)),
+  ]);
 
   return NextResponse.json({ ok: true, revisionId, editionNumber: nextEdition });
 }

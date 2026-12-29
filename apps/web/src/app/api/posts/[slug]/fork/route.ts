@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { randomTokenHex, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
@@ -15,6 +15,9 @@ export async function POST(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in to fork this post." }, { status: 401 });
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before forking posts." }, { status: 403 });
+  }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postFork, session.sub);
   if (limited) return limited;
 
@@ -37,37 +40,37 @@ export async function POST(
   const forkSlug = `${slugifyTitle(sourceRev.title)}-fork-${randomTokenHex(3)}`;
   const contentSha256 = (await sha256Hex(sourceRev.contentMd)).slice(0, 16);
 
-  await db.insert(posts).values({
-    id: forkId,
-    authorId: session.sub,
-    slug: forkSlug,
-    status: "published",
-    currentRevisionId: revId,
-    editionCount: 1,
-    forkedFromPostId: source.id,
-    forkedFromRevisionId: sourceRev.id,
-    rootPostId: source.rootPostId,
-    freshnessStack: source.freshnessStack,
-  });
-
-  await db.insert(postRevisions).values({
-    id: revId,
-    postId: forkId,
-    editionNumber: 1,
-    authorId: session.sub,
-    title: `${sourceRev.title} (Fork)`,
-    summary: sourceRev.summary,
-    contentMd: sourceRev.contentMd,
-    renderedHtml: renderSafeMarkdownHtml(sourceRev.contentMd),
-    contentSha256,
-    changeNote: `Forked from edition v${sourceRev.editionNumber}`,
-    isMistakeCorrection: false,
-  });
-
-  await db
-    .update(posts)
-    .set({ forkCount: source.forkCount + 1, updatedAt: new Date() })
-    .where(eq(posts.id, source.id));
+  await db.batch([
+    db.insert(posts).values({
+      id: forkId,
+      authorId: session.sub,
+      slug: forkSlug,
+      status: "published",
+      currentRevisionId: revId,
+      editionCount: 1,
+      forkedFromPostId: source.id,
+      forkedFromRevisionId: sourceRev.id,
+      rootPostId: source.rootPostId,
+      freshnessStack: source.freshnessStack,
+    }),
+    db.insert(postRevisions).values({
+      id: revId,
+      postId: forkId,
+      editionNumber: 1,
+      authorId: session.sub,
+      title: `${sourceRev.title} (Fork)`,
+      summary: sourceRev.summary,
+      contentMd: sourceRev.contentMd,
+      renderedHtml: renderSafeMarkdownHtml(sourceRev.contentMd),
+      contentSha256,
+      changeNote: `Forked from edition v${sourceRev.editionNumber}`,
+      isMistakeCorrection: false,
+    }),
+    db
+      .update(posts)
+      .set({ forkCount: sql`${posts.forkCount} + 1`, updatedAt: new Date() })
+      .where(eq(posts.id, source.id)),
+  ]);
 
   return NextResponse.json({ ok: true, slug: forkSlug }, { status: 201 });
 }

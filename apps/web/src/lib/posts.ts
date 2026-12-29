@@ -489,9 +489,10 @@ export async function searchLivingPosts(
     );
   }
   if (q) {
+    const ftsExpr = sql`to_tsvector('english', ${postRevisions.title} || ' ' || ${postRevisions.summary})`;
+    const tsQuery = sql`plainto_tsquery('english', ${q})`;
     const searchCond = or(
-      ilike(postRevisions.title, pattern),
-      ilike(postRevisions.summary, pattern),
+      sql`${ftsExpr} @@ ${tsQuery}`,
       ilike(users.handle, pattern),
       ilike(users.name, pattern),
       sql`EXISTS (
@@ -513,7 +514,15 @@ export async function searchLivingPosts(
     .innerJoin(users, eq(posts.authorId, users.id))
     .innerJoin(postRevisions, eq(posts.currentRevisionId, postRevisions.id))
     .where(and(...conditions))
-    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .orderBy(
+      q
+        ? desc(
+            sql`ts_rank(to_tsvector('english', ${postRevisions.title} || ' ' || ${postRevisions.summary}), plainto_tsquery('english', ${q}))`
+          )
+        : desc(posts.publishedAt),
+      desc(posts.publishedAt),
+      desc(posts.id)
+    )
     .limit(limits.searchResults + 1);
 
   return { posts: await hydrateFeedRows(rows), mode: "neon" };

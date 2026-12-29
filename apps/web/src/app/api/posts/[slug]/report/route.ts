@@ -23,6 +23,9 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in to submit a report." }, { status: 401 });
   }
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before submitting reports." }, { status: 403 });
+  }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.reportSubmit, session.sub);
   if (limited) return limited;
 

@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { desc, ilike, or, sql } from "drizzle-orm";
 import { getAppLimits, getPublicAppUrl } from "@branchink/core";
-import { auditLogs, getDb, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
+import { auditLogs, getDb, getOutboxStats, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
 import { AdminHeader } from "@/components/AdminHeader";
+import { MaintenanceControls } from "@/components/MaintenanceControls";
 import { ModerationActionButton } from "@/components/ModerationControls";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function AdminDashboardPage({
   const dbReady = isDatabaseConfigured(dbUrl);
 
   let stats = { users: 0, posts: 0, openPatches: 0, openReports: 0 };
+  let outboxStats = { pending: 0, sent: 0, failed: 0 };
   let recentAudits: Array<{ id: string; action: string; actorEmail: string; reason: string; createdAt: string }> = [];
   let openReportRows: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string }> = [];
   let userRows: Array<{
@@ -46,7 +48,7 @@ export default async function AdminDashboardPage({
         )
       : undefined;
 
-    const [[u], [p], [pa], [r], audits, reps, fetchedUsers] = await Promise.all([
+    const [[u], [p], [pa], [r], audits, reps, fetchedUsers, outbox] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(users),
       db.select({ count: sql<number>`count(*)::int` }).from(posts),
       db.select({ count: sql<number>`count(*)::int` }).from(patches),
@@ -67,7 +69,9 @@ export default async function AdminDashboardPage({
         .where(userWhere)
         .orderBy(desc(users.createdAt))
         .limit(limits.adminUserRows),
+      getOutboxStats(dbUrl),
     ]);
+    outboxStats = outbox;
     stats = {
       users: u?.count ?? 0,
       posts: p?.count ?? 0,
@@ -255,6 +259,12 @@ export default async function AdminDashboardPage({
             </div>
           )}
         </section>
+
+        <MaintenanceControls
+          pendingEmails={outboxStats.pending}
+          failedEmails={outboxStats.failed}
+          sentEmails={outboxStats.sent}
+        />
 
         <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
           <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">System Safeguards</h2>
