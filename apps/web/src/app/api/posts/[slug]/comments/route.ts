@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { createCommentSchema } from "@branchink/core";
+import { createCommentSchema, getAppLimits } from "@branchink/core";
 import { comments, getDb, isDatabaseConfigured, posts } from "@branchink/db";
 import { getCurrentWebSession } from "@/lib/session";
-
-const MAX_COMMENT_DEPTH = 4;
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "DATABASE_URL is not configured yet." }, { status: 503 });
+    return NextResponse.json({ error: "Comments are temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();
@@ -50,7 +48,7 @@ export async function POST(
     if (!parent) {
       return NextResponse.json({ error: "Parent comment not found." }, { status: 404 });
     }
-    depth = Math.min(MAX_COMMENT_DEPTH, parent.depth + 1);
+    depth = Math.min(getAppLimits().maxCommentDepth, parent.depth + 1);
     parentId = parent.id;
   }
 

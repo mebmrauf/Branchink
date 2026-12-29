@@ -19,7 +19,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test packages/core/test/*.test.ts",
     "db:generate": "npm run db:generate --workspace=@branchink/db",
-    "db:push": "npm run db:push --workspace=@branchink/db"
+    "db:push": "npm run db:push --workspace=@branchink/db",
+    "db:seed": "npm run db:seed --workspace=@branchink/db"
   },
   "engines": {
     "node": ">=20"

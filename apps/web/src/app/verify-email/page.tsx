@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPublicAppUrl } from "@branchink/core";
 import { Card, Button } from "@branchink/ui";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function VerifyEmailPage({
   let ok = false;
 
   if (token) {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const baseUrl = getPublicAppUrl();
     try {
       const res = await fetch(`${baseUrl}/api/auth/verify?token=${encodeURIComponent(token)}`, {
         cache: "no-store",

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Badge, Button } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
-import { searchLivingPosts } from "@/lib/posts";
+import { getAppLimits } from "@branchink/core";
+import { searchLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +11,14 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<{ q?: string; tag?: string }>;
 }) {
+  const limits = getAppLimits();
   const { q = "", tag = "" } = await searchParams;
-  const { posts, mode } = await searchLivingPosts(q, tag);
+  const [{ posts: matchedPosts, mode }, allTags] = await Promise.all([
+    searchLivingPosts(q, tag),
+    listTopTags(limits.searchTopics),
+  ]);
+  const posts = matchedPosts.slice(0, limits.searchResults);
+  const hasMoreResults = matchedPosts.length > limits.searchResults;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-6">
@@ -36,6 +43,35 @@ export default async function SearchPage({
         <Button type="submit" size="md">Search</Button>
       </form>
 
+      {allTags.length > 0 ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {allTags.map((item) => {
+              const active = item.name.toLowerCase() === tag.toLowerCase();
+              return (
+                <Link
+                  key={item.name}
+                  href={active ? "/search" : `/search?tag=${encodeURIComponent(item.name)}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0]"
+                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:border-[#134e4a] hover:text-[#134e4a]"
+                  }`}
+                >
+                  <span>#{item.name}</span>
+                  <span className={`font-mono text-[10px] tabular-nums ${active ? "text-[#c8dad6]" : "text-[#73706a]"}`}>
+                    {item.count}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-[#73706a]">
+            Showing top {limits.searchTopics} topics. Type any keyword or tag above to filter older or niche topics.
+          </p>
+        </div>
+      ) : null}
+
       {tag ? (
         <div className="flex items-center gap-2 text-xs text-[#52524e]">
           <span>Filtered by tag:</span>
@@ -51,7 +87,7 @@ export default async function SearchPage({
           Results ({posts.length})
         </span>
         <span className="font-mono text-[11px] text-[#73706a]">
-          {mode === "neon" ? "Neon PostgreSQL" : "Sample index"}
+          {mode === "neon" ? "Live index" : "Sample index"}
         </span>
       </div>
 
@@ -67,6 +103,11 @@ export default async function SearchPage({
           {posts.map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
+          {hasMoreResults ? (
+            <p className="mt-6 text-center text-xs text-[#73706a]">
+              Showing top {limits.searchResults} matches. Refine your query to narrow results.
+            </p>
+          ) : null}
         </div>
       )}
     </div>

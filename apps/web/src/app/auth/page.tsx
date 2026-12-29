@@ -69,7 +69,7 @@ export default function AuthPage() {
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-[#52524e]">
           {mode === "register"
-            ? "Passwords require at least 8 characters. Verification email is sent via Resend."
+            ? "Passwords require at least 8 characters. We will email you a verification link."
             : "Sign in with your Branchink email and password."}
         </p>
 
@@ -141,7 +141,7 @@ export default function AuthPage() {
         </form>
 
         <p className="mt-5 text-center text-[11px] text-[#73706a]">
-          GitHub and Google OAuth (free tiers) enable automatically once added to <code className="font-mono">.env</code>.
+          Your account credentials are protected with salted cryptographic hashing.
         </p>
       </Card>
     </div>

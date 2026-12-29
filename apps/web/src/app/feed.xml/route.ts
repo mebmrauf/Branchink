@@ -1,10 +1,10 @@
-import { escapeHtml } from "@branchink/core";
+import { escapeHtml, getPublicAppUrl } from "@branchink/core";
 import { listLivingPosts } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl = getPublicAppUrl();
   const { posts } = await listLivingPosts();
 
   const items = posts

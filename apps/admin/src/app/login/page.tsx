@@ -40,10 +40,9 @@ export default function AdminLoginPage() {
           <Logo inverted subtitle="Admin Console" />
         </div>
 
-        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Isolated Admin Sign In</h1>
+        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Admin Sign In</h1>
         <p className="mt-1.5 text-xs leading-relaxed text-[#9aa4ae]">
-          Verified against <code className="font-mono text-[#2dd4bf]">ADMIN_EMAIL</code> and{" "}
-          <code className="font-mono text-[#2dd4bf]">ADMIN_PASSWORD</code> from <code className="font-mono">.env</code>.
+          Authorized personnel only. Sign in with your administrator credentials.
         </p>
 
         {error ? (
@@ -85,7 +84,7 @@ export default function AdminLoginPage() {
         </form>
 
         <p className="mt-5 text-[11px] leading-relaxed text-[#7c8794]">
-          Host-only <code className="font-mono">SameSite=Strict</code> session. Zero cookies shared with public site.
+          Protected workspace. All sign-in and moderation actions are logged.
         </p>
       </div>
     </main>

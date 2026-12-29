@@ -25,7 +25,7 @@ export async function PATCH(
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Preview mode: configure DATABASE_URL to publish new editions." }, { status: 503 });
+    return NextResponse.json({ error: "Publishing is temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();

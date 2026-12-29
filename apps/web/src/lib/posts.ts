@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import type { AuthorProfileDTO, CommentDTO, LivingPostDTO, PatchDTO, PostRevisionDTO } from "@branchink/core";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { getAppLimits, type AuthorProfileDTO, type CommentDTO, type LivingPostDTO, type PatchDTO, type PostRevisionDTO } from "@branchink/core";
 import {
   comments,
   DEMO_POSTS,
@@ -25,6 +25,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
     return { posts: DEMO_POSTS, mode: "demo" };
   }
 
+  const limits = getAppLimits();
   const db = getDb();
   const rows = await db
     .select({
@@ -36,7 +37,7 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
     .innerJoin(users, eq(posts.authorId, users.id))
     .where(eq(posts.status, "published"))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
-    .limit(30);
+    .limit(limits.feedQuery);
 
   if (rows.length === 0) return { posts: [], mode: "neon" };
 
@@ -53,6 +54,43 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
     .from(postTags)
     .innerJoin(tags, eq(postTags.tagId, tags.id))
     .where(inArray(postTags.postId, postIds));
+
+  const coauthorRows = await db
+    .select({ postId: postCoauthors.postId, handle: users.handle, name: users.name })
+    .from(postCoauthors)
+    .innerJoin(users, eq(postCoauthors.userId, users.id))
+    .where(inArray(postCoauthors.postId, postIds));
+
+  const forkParentIds = Array.from(
+    new Set(rows.map((r) => r.post.forkedFromPostId).filter((id): id is string => Boolean(id)))
+  );
+  const forkRevIds = Array.from(
+    new Set(rows.map((r) => r.post.forkedFromRevisionId).filter((id): id is string => Boolean(id)))
+  );
+  const parentMeta = new Map<string, { slug: string; authorHandle: string; editionNumber: number; title: string }>();
+  const forkRevNumbers = new Map<string, number>();
+  if (forkRevIds.length > 0) {
+    const rRows = await db
+      .select({ id: postRevisions.id, editionNumber: postRevisions.editionNumber })
+      .from(postRevisions)
+      .where(inArray(postRevisions.id, forkRevIds));
+    for (const r of rRows) forkRevNumbers.set(r.id, r.editionNumber);
+  }
+  if (forkParentIds.length > 0) {
+    const pRows = await db
+      .select({
+        id: posts.id,
+        slug: posts.slug,
+        editionCount: posts.editionCount,
+        authorHandle: users.handle,
+      })
+      .from(posts)
+      .innerJoin(users, eq(posts.authorId, users.id))
+      .where(inArray(posts.id, forkParentIds));
+    for (const p of pRows) {
+      parentMeta.set(p.id, { slug: p.slug, authorHandle: p.authorHandle, editionNumber: p.editionCount, title: p.slug });
+    }
+  }
 
   const mapped: LivingPostDTO[] = rows.map(({ post, authorHandle, authorName }) => {
     const revisions: PostRevisionDTO[] = revRows
@@ -72,6 +110,14 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
         sourcePatchId: r.rev.sourcePatchId,
       }));
 
+    const baseParent = post.forkedFromPostId ? parentMeta.get(post.forkedFromPostId) ?? null : null;
+    const parent = baseParent
+      ? {
+          ...baseParent,
+          editionNumber: (post.forkedFromRevisionId ? forkRevNumbers.get(post.forkedFromRevisionId) : undefined) ?? baseParent.editionNumber,
+        }
+      : null;
+
     return {
       id: post.id,
       slug: post.slug,
@@ -88,8 +134,8 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
         minutes: post.writingMinutes,
         snapshots: post.snapshotCount,
       },
-      coauthors: [],
-      forkedFrom: null,
+      coauthors: coauthorRows.filter((c) => c.postId === post.id).map((c) => ({ handle: c.handle, name: c.name })),
+      forkedFrom: parent,
       forks: [],
       revisions,
       patches: [],
@@ -103,6 +149,39 @@ export async function listLivingPosts(): Promise<{ posts: LivingPostDTO[]; mode:
   });
 
   return { posts: mapped, mode: "neon" };
+}
+
+/**
+ * Returns the most-used published topic tags, hard-capped so topic bars never grow unbounded.
+ */
+export async function listTopTags(limit: number = getAppLimits().homeTopics): Promise<Array<{ name: string; count: number }>> {
+  const safeLimit = Math.max(1, Math.min(limit, getAppLimits().searchTopics));
+  if (!isDatabaseConfigured()) {
+    const counts = new Map<string, number>();
+    for (const post of DEMO_POSTS) {
+      for (const t of post.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, safeLimit);
+  }
+
+  const db = getDb();
+  const rows = await db
+    .select({
+      name: tags.name,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(postTags)
+    .innerJoin(tags, eq(postTags.tagId, tags.id))
+    .innerJoin(posts, eq(postTags.postId, posts.id))
+    .where(eq(posts.status, "published"))
+    .groupBy(tags.name)
+    .orderBy(desc(sql`count(*)`), asc(tags.name))
+    .limit(safeLimit);
+
+  return rows;
 }
 
 export async function getLivingPostBySlug(
@@ -123,6 +202,7 @@ export async function getLivingPostBySlug(
 
   if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
 
+  const limits = getAppLimits();
   const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows] = await Promise.all([
     db
       .select({ rev: postRevisions, authorHandle: users.handle, authorName: users.name })
@@ -135,7 +215,8 @@ export async function getLivingPostBySlug(
       .from(patches)
       .innerJoin(users, eq(patches.authorId, users.id))
       .where(eq(patches.postId, row.post.id))
-      .orderBy(desc(patches.createdAt)),
+      .orderBy(desc(patches.createdAt))
+      .limit(limits.patchesPerPost),
     db
       .select({ handle: users.handle, name: users.name })
       .from(postCoauthors)
@@ -156,7 +237,8 @@ export async function getLivingPostBySlug(
       })
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
-      .where(eq(posts.forkedFromPostId, row.post.id)),
+      .where(eq(posts.forkedFromPostId, row.post.id))
+      .limit(limits.forksPerPost),
     db
       .select({
         comment: comments,
@@ -167,7 +249,8 @@ export async function getLivingPostBySlug(
       .from(comments)
       .innerJoin(users, eq(comments.authorId, users.id))
       .where(and(eq(comments.postId, row.post.id), eq(comments.status, "visible")))
-      .orderBy(asc(comments.createdAt)),
+      .orderBy(asc(comments.createdAt))
+      .limit(limits.commentsPerPost),
     viewerUserId
       ? db
           .select()
@@ -335,7 +418,7 @@ export async function getAuthorProfile(
         id: `demo-user-${first.authorHandle}`,
         handle: first.authorHandle,
         name: first.authorName,
-        bio: "Sample author profile. Connect Neon PostgreSQL to customize bio and upload a Cloudinary avatar.",
+        bio: "Sample author profile for preview mode.",
         imageUrl: null,
         createdAt: first.publishedAt,
         stats: {

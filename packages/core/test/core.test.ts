@@ -16,6 +16,7 @@ import {
   extractCloudinaryPublicId,
   isValidCloudinaryImageUrl,
 } from "../src/cloudinary.ts";
+import { getAppLimits } from "../src/config.ts";
 
 describe("crypto security helpers", () => {
   it("hashes and verifies passwords with salted PBKDF2-SHA256", async () => {
@@ -143,5 +144,15 @@ describe("cloudinary signed uploads", () => {
       ),
       null
     );
+  });
+});
+
+describe("centralized app limits", () => {
+  it("defines bounded defaults for topics, feeds, and discussions", () => {
+    const limits = getAppLimits();
+    assert.equal(limits.homeTopics, 8);
+    assert.equal(limits.searchTopics, 12);
+    assert.equal(limits.searchResults, 20);
+    assert.ok(limits.maxCommentDepth <= 6);
   });
 });

@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   const envCreds = getAdminEnvCredentials();
   if (!envCreds) {
     return NextResponse.json(
-      { error: "ADMIN_EMAIL and ADMIN_PASSWORD are not configured in .env yet." },
+      { error: "Admin sign-in is temporarily unavailable." },
       { status: 503 }
     );
   }
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       action: "admin.login",
       targetType: "session",
       targetId: "admin-portal",
-      reason: "Successful env-credential login",
+      reason: "Successful admin sign-in",
       ipHash: ipHash.slice(0, 16),
     });
   }

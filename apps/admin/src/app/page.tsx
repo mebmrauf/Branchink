@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { desc, sql } from "drizzle-orm";
+import { getAppLimits, getPublicAppUrl } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
 import { AdminHeader } from "@/components/AdminHeader";
@@ -18,6 +19,8 @@ export default async function AdminDashboardPage() {
   let recentAudits: Array<{ id: string; action: string; actorEmail: string; reason: string; createdAt: string }> = [];
   let openReportRows: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string }> = [];
 
+  const limits = getAppLimits();
+  const publicSiteUrl = getPublicAppUrl();
   if (dbReady) {
     const db = getDb(dbUrl);
     const [[u], [p], [pa], [r], audits, reps] = await Promise.all([
@@ -25,8 +28,8 @@ export default async function AdminDashboardPage() {
       db.select({ count: sql<number>`count(*)::int` }).from(posts),
       db.select({ count: sql<number>`count(*)::int` }).from(patches),
       db.select({ count: sql<number>`count(*)::int` }).from(reports),
-      db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(10),
-      db.select().from(reports).orderBy(desc(reports.createdAt)).limit(10),
+      db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limits.adminAuditRows),
+      db.select().from(reports).orderBy(desc(reports.createdAt)).limit(limits.adminReportRows),
     ]);
     stats = {
       users: u?.count ?? 0,
@@ -52,7 +55,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen">
-      <AdminHeader email={session.email} />
+      <AdminHeader email={session.email} publicSiteUrl={publicSiteUrl} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
         <div>
@@ -60,16 +63,13 @@ export default async function AdminDashboardPage() {
             Moderation &amp; Security Overview
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#9aa4ae]">
-            Isolated origin: <code className="font-mono text-[#2dd4bf]">admin.localhost:3000</code> (production:{" "}
-            <code className="font-mono text-[#2dd4bf]">admin.branchink.bmrauf.me</code>).
+            Review reported content, monitor activity, and inspect audit history.
           </p>
         </div>
 
         {!dbReady ? (
           <div className="rounded-lg border border-[#78350f] bg-[#271709] px-4 py-3 text-xs leading-relaxed text-[#fde68a]">
-            <strong>Neon DB not connected yet.</strong> Add <code className="font-mono">DATABASE_URL</code> (and optionally{" "}
-            <code className="font-mono">ADMIN_DATABASE_URL</code>) to <code className="font-mono">.env</code> and run{" "}
-            <code className="font-mono">npm run db:push</code> to load live metrics, reports, and audit logs.
+            Database connection is currently unavailable. Live metrics and audit logs will resume automatically once connected.
           </div>
         ) : null}
 
@@ -120,7 +120,7 @@ export default async function AdminDashboardPage() {
             <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Immutable Audit Log</h2>
             {recentAudits.length === 0 ? (
               <p className="text-xs text-[#7c8794]">
-                Audit events appear here automatically once Neon is connected.
+                No audit events recorded yet.
               </p>
             ) : (
               <ul className="space-y-2.5 text-xs">
@@ -141,15 +141,15 @@ export default async function AdminDashboardPage() {
         </div>
 
         <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-          <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Active Security Controls</h2>
+          <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">System Safeguards</h2>
           <div className="grid grid-cols-1 gap-2.5 text-xs text-[#c5ccd4] sm:grid-cols-2 lg:grid-cols-3">
             {[
-              "Separate Next.js Worker deployment",
-              "Host-only SameSite=Strict cookie",
-              "Separate ADMIN_SESSION_SECRET",
-              "Constant-time credential verification",
-              "Search indexing disabled (noindex)",
-              "Cloudflare Zero Trust Access ready",
+              "Dedicated admin deployment",
+              "Strict isolated sessions",
+              "Independent signing keys",
+              "Constant-time verification",
+              "Search indexing disabled",
+              "Access gate enabled for prod",
             ].map((item) => (
               <div key={item} className="flex items-center gap-2 rounded-lg border border-[#252e38] bg-[#101418] px-3 py-2.5">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-[#14b8a6]" />

@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { Badge, Button, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
-import { listLivingPosts } from "@/lib/posts";
+import { getAppLimits } from "@branchink/core";
+import { listLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
-const FEATURED_TAGS = ["postgres", "cloudflare", "security", "benchmarks", "nextjs"];
-
 export default async function HomePage() {
-  const { posts, mode } = await listLivingPosts();
+  const limits = getAppLimits();
+  const [{ posts: allPosts, mode }, topTags] = await Promise.all([
+    listLivingPosts(),
+    listTopTags(limits.homeTopics),
+  ]);
+  const posts = allPosts.slice(0, limits.homePosts);
+  const hasMorePosts = allPosts.length > limits.homePosts;
 
-  const totalEditions = posts.reduce((acc, p) => acc + p.editionCount, 0);
-  const totalPatches = posts.reduce((acc, p) => acc + p.patchCount, 0);
-  const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
+  const totalEditions = allPosts.reduce((acc, p) => acc + p.editionCount, 0);
+  const totalPatches = allPosts.reduce((acc, p) => acc + p.patchCount, 0);
+  const totalForks = allPosts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -75,7 +80,7 @@ export default async function HomePage() {
                   <Badge tone="ochre">v2</Badge>
                   <span className="font-semibold text-[#14181c]">Correction logged</span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-[#73706a]">Switched to request-scoped Neon client</p>
+                <p className="mt-0.5 text-[11px] text-[#73706a]">Switched to request-scoped database client</p>
               </div>
             </div>
 
@@ -93,16 +98,16 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-[#e4e0d8] bg-[#f7f5f0] px-4 py-2 text-[11px] text-[#52524e]">
-            <span>Immutable CDN-cached URLs</span>
+            <span>Permanent Edition URLs</span>
             <span className="font-mono text-[#134e4a]">1 fork lineage</span>
           </div>
         </Card>
       </section>
 
-      {/* Topic discovery bar */}
+      {/* Bounded topic discovery bar (hard-capped at top 8 tags) */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a]">
-          Topics
+          Top topics
         </span>
         <Link
           href="/"
@@ -110,21 +115,27 @@ export default async function HomePage() {
         >
           All
         </Link>
-        {FEATURED_TAGS.map((tag) => (
+        {topTags.map((tag) => (
           <Link
-            key={tag}
-            href={`/search?tag=${encodeURIComponent(tag)}`}
-            className="rounded-full border border-[#e4e0d8] bg-white px-3 py-1 text-xs font-medium text-[#52524e] transition-colors hover:border-[#134e4a] hover:text-[#134e4a]"
+            key={tag.name}
+            href={`/search?tag=${encodeURIComponent(tag.name)}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e0d8] bg-white px-3 py-1 text-xs font-medium text-[#52524e] transition-colors hover:border-[#134e4a] hover:text-[#134e4a]"
           >
-            #{tag}
+            <span>#{tag.name}</span>
+            <span className="font-mono text-[10px] text-[#73706a] tabular-nums">{tag.count}</span>
           </Link>
         ))}
+        <Link
+          href="/search"
+          className="px-2 py-1 text-xs font-medium text-[#134e4a] hover:underline"
+        >
+          All topics →
+        </Link>
       </div>
 
       {mode === "demo" ? (
         <div className="mt-6 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs leading-relaxed text-[#9a3412]">
-          <strong>Preview dataset active.</strong> Connect Neon <code className="font-mono">DATABASE_URL</code> in{" "}
-          <code className="font-mono">.env</code> and run <code className="font-mono">npm run db:push</code> to publish live posts.
+          <strong>Preview mode active.</strong> Showing read-only sample posts.
         </div>
       ) : null}
 
@@ -136,13 +147,13 @@ export default async function HomePage() {
               Recent Editions
             </h2>
             <span className="font-mono text-[11px] text-[#73706a]">
-              {mode === "neon" ? "Neon Singapore" : "Sample index"}
+              {mode === "neon" ? "Live index" : "Sample index"}
             </span>
           </div>
 
           {posts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#c6c0b4] bg-white p-10 text-center">
-              <h3 className="bk-serif text-xl font-bold text-[#14181c]">Your Neon index is ready.</h3>
+              <h3 className="bk-serif text-xl font-bold text-[#14181c]">No living posts yet.</h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-[#52524e]">
                 Create an account and publish the first Edition v1. Every edit after that stays
                 transparent, diffable, and open to community patches.
@@ -161,6 +172,13 @@ export default async function HomePage() {
               {posts.map((post) => (
                 <PostCard key={post.id} post={post} />
               ))}
+              {hasMorePosts ? (
+                <div className="mt-6 text-center">
+                  <Link href="/search">
+                    <Button variant="secondary" size="sm">Browse all living posts →</Button>
+                  </Link>
+                </div>
+              ) : null}
             </div>
           )}
         </section>
@@ -199,10 +217,10 @@ export default async function HomePage() {
 
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
-              Built For Scale
+              Open &amp; Verifiable
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#52524e]">
-              Next.js 16 App Router, Neon PostgreSQL (Singapore), Cloudinary media storage, Cloudflare Workers, and an isolated Admin Console.
+              Every published Edition carries a content fingerprint, stays readable in plain Markdown, and keeps its full revision history.
             </p>
           </div>
         </aside>

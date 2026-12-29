@@ -14,7 +14,7 @@ export async function POST(
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Preview mode: configure DATABASE_URL to submit patches." }, { status: 503 });
+    return NextResponse.json({ error: "Patch submissions are temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();
@@ -67,7 +67,7 @@ export async function PATCH(
   context: { params: Promise<{ slug: string }> }
 ) {
   if (!isDatabaseConfigured()) {
-    return NextResponse.json({ error: "Preview mode: configure DATABASE_URL to review patches." }, { status: 503 });
+    return NextResponse.json({ error: "Patch review is temporarily unavailable." }, { status: 503 });
   }
 
   const session = await getCurrentWebSession();
