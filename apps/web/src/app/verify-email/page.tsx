@@ -39,7 +39,7 @@ export default async function VerifyEmailPage({
         <p className="mt-2 text-sm text-stone-600">{statusText}</p>
         <div className="mt-6">
           <Link href="/">
-            <Button variant="primary">Go to Branchink</Button>
+            <Button variant="primary">Go to BranchInk</Button>
           </Link>
         </div>
       </Card>

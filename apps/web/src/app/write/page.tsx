@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
+
+export const metadata: Metadata = {
+  title: "Write a Living Post",
+  robots: { index: false, follow: false },
+};
 
 export default function WritePage() {
   return (
@@ -8,7 +14,7 @@ export default function WritePage() {
           Write a Living Post
         </h1>
         <p className="mt-1 text-sm text-[#52524e]">
-          Publishes as immutable Edition v1. Raw HTML is strictly escaped and snapshots record your Writing Trail.
+          Publish as Edition v1 and track how your writing evolves over time.
         </p>
       </div>
       <MarkdownEditor />

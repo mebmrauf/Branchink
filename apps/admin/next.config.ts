@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: buildSecurityHeaders({ isDev, allowTurnstile: false }),
+        headers: [
+          ...buildSecurityHeaders({ isDev, allowTurnstile: false }),
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive, nosnippet, noimageindex",
+          },
+        ],
       },
     ];
   },

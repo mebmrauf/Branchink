@@ -128,17 +128,31 @@ export async function POST(
 
     const userId = crypto.randomUUID();
     const passwordHash = await hashPassword(parsed.data.password);
-    await db.insert(users).values({
-      id: userId,
-      name: parsed.data.name,
-      handle: parsed.data.handle,
-      email: parsed.data.email,
-      passwordHash,
-      emailVerified: false,
-      role: "author",
-      status: "active",
-      trustTier: "new",
-    });
+    try {
+      await db.insert(users).values({
+        id: userId,
+        name: parsed.data.name,
+        handle: parsed.data.handle,
+        email: parsed.data.email,
+        passwordHash,
+        emailVerified: false,
+        role: "author",
+        status: "active",
+        trustTier: "new",
+      });
+    } catch (err) {
+      const pgErr = err as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string; message?: string } };
+      const code = pgErr?.code ?? pgErr?.cause?.code;
+      const detail = `${err instanceof Error ? err.message : ""} ${pgErr?.constraint ?? ""} ${pgErr?.cause?.constraint ?? ""} ${pgErr?.cause?.message ?? ""}`;
+      if (code === "23505" || detail.includes("users_email_uidx") || detail.includes("users_handle_uidx")) {
+        const isHandle = detail.includes("users_handle_uidx");
+        return NextResponse.json(
+          { error: isHandle ? "That handle is already taken." : "An account with this email already exists." },
+          { status: 409 }
+        );
+      }
+      throw err;
+    }
 
     const rawToken = randomTokenHex(32);
     const tokenHash = await sha256Hex(rawToken);
