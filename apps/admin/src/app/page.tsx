@@ -3,6 +3,7 @@ import { desc, sql } from "drizzle-orm";
 import { auditLogs, getDb, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
 import { AdminHeader } from "@/components/AdminHeader";
+import { ModerationActionButton } from "@/components/ModerationControls";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,15 @@ export default async function AdminDashboardPage() {
                       <span className="text-[#fbbf24]">{rep.status}</span>
                     </div>
                     <p className="mt-1 text-[#9aa4ae]">{rep.reason}</p>
+                    {rep.status === "open" ? (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <ModerationActionButton action="resolve_report" targetId={rep.id} label="Mark actioned" tone="pine" />
+                        <ModerationActionButton action="dismiss_report" targetId={rep.id} label="Dismiss" />
+                        {rep.targetType === "post" ? (
+                          <ModerationActionButton action="remove_post" targetId={rep.targetId} label="Remove post" tone="danger" />
+                        ) : null}
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ul>
