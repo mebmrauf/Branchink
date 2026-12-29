@@ -105,3 +105,8 @@ export const deleteAccountSchema = z.object({
   password: z.string().max(128).optional(),
   confirmation: z.literal("DELETE", { message: "Type DELETE to confirm account removal." }),
 });
+
+export const setOrChangePasswordSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: passwordSchema,
+});

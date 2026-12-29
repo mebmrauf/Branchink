@@ -12,6 +12,7 @@ import {
   sha256Hex,
   updateProfileSchema,
   verifyPassword,
+  verifySameOriginRequest,
 } from "@branchink/core";
 import {
   comments,
@@ -47,6 +48,9 @@ function isUniqueViolation(err: unknown): "handle" | "email" | null {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Forbidden request origin." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Profile updates are temporarily unavailable." }, { status: 503 });
   }
@@ -233,6 +237,9 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Forbidden request origin." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Account deletion is temporarily unavailable." }, { status: 503 });
   }

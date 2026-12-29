@@ -40,3 +40,34 @@ export function buildSecurityHeaders(options: { isDev: boolean; allowTurnstile?:
 
   return headers;
 }
+
+/**
+ * Defense-in-depth CSRF origin guard for cookie-authenticated mutations.
+ * Blocks cross-site POST/PATCH/DELETE requests using Origin and Fetch Metadata headers.
+ */
+export function verifySameOriginRequest(request: Request, configuredAppUrl?: string): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
+    return false;
+  }
+
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    return true;
+  }
+
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const requestHost = (request.headers.get("host") ?? new URL(request.url).host).toLowerCase();
+    if (originHost === requestHost) return true;
+
+    if (configuredAppUrl) {
+      const configuredHost = new URL(configuredAppUrl).host.toLowerCase();
+      if (originHost === configuredHost) return true;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
