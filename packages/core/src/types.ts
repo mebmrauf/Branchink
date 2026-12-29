@@ -1,6 +1,35 @@
 export type PatchType = "correction" | "update" | "addition" | "source" | "counterpoint";
 export type PatchStatus = "open" | "accepted" | "rejected" | "superseded" | "withdrawn";
 export type PostStatus = "draft" | "published" | "archived" | "removed";
+export type ReplyType = "general" | "question" | "experience" | "counterpoint";
+
+export interface CommentDTO {
+  id: string;
+  postId: string;
+  parentCommentId: string | null;
+  depth: number;
+  replyType: ReplyType;
+  bodyMd: string;
+  authorHandle: string;
+  authorName: string;
+  authorImage: string | null;
+  createdAt: string;
+}
+
+export interface AuthorProfileDTO {
+  id: string;
+  handle: string;
+  name: string;
+  bio: string;
+  imageUrl: string | null;
+  createdAt: string;
+  stats: {
+    posts: number;
+    editions: number;
+    coauthoredPatches: number;
+    forksCreated: number;
+  };
+}
 
 export interface PostRevisionDTO {
   id: string;
@@ -62,6 +91,8 @@ export interface LivingPostDTO {
   forks: ForkSummaryDTO[];
   revisions: PostRevisionDTO[];
   patches: PatchDTO[];
+  comments?: CommentDTO[];
+  viewerHasLiked?: boolean;
   likeCount: number;
   forkCount: number;
   patchCount: number;

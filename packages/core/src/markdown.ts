@@ -46,6 +46,12 @@ function renderInline(raw: string): string {
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   // Italic: *text*
   out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  // Images: ![alt](url). Allow HTTPS/HTTP image URLs only (blocks data:/javascript:).
+  out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_match, alt: string, encodedUrl: string) => {
+    const unescaped = encodedUrl.replace(/&amp;/g, "&");
+    if (!isSafeUrl(unescaped)) return alt;
+    return `<img src="${escapeHtml(unescaped)}" alt="${alt}" loading="lazy" class="bk-img" />`;
+  });
   // Links: [label](url). Only allow safe protocols.
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, encodedUrl: string) => {
     const unescaped = encodedUrl.replace(/&amp;/g, "&");

@@ -38,20 +38,25 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
       </Link>
 
       <div className="mt-3.5 flex flex-wrap gap-1.5">
-        {post.freshnessStack.slice(0, 3).map((item) => (
-          <span
-            key={item}
-            className="rounded border border-[#e4e0d8] bg-[#efece6] px-2 py-0.5 text-[11px] font-medium text-[#52524e]"
+        {post.tags.slice(0, 3).map((tag) => (
+          <Link
+            key={tag}
+            href={`/search?tag=${encodeURIComponent(tag)}`}
+            className="rounded border border-[#e4e0d8] bg-[#efece6] px-2 py-0.5 text-[11px] font-medium text-[#52524e] hover:border-[#134e4a] hover:text-[#134e4a]"
           >
-            {item}
-          </span>
+            #{tag}
+          </Link>
         ))}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-[#73706a]">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-semibold text-[#14181c]">{post.authorName}</span>
-          <span>@{post.authorHandle}</span>
+          <Link href={`/u/${post.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a]">
+            {post.authorName}
+          </Link>
+          <Link href={`/u/${post.authorHandle}`} className="hover:underline">
+            @{post.authorHandle}
+          </Link>
           {post.coauthors.length > 0 ? (
             <span className="font-medium text-[#134e4a]">+{post.coauthors.length} co-author</span>
           ) : null}

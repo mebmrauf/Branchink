@@ -11,6 +11,7 @@ import {
 import { computeLineDiff } from "../src/diff.ts";
 import { escapeHtml, parseMarkdownBlocks, renderSafeMarkdownHtml } from "../src/markdown.ts";
 import { passwordSchema, registerSchema } from "../src/validation.ts";
+import { createSignedCloudinaryUpload, isValidCloudinaryImageUrl } from "../src/cloudinary.ts";
 
 describe("crypto security helpers", () => {
   it("hashes and verifies passwords with salted PBKDF2-SHA256", async () => {
@@ -82,6 +83,34 @@ describe("validation schemas", () => {
         password: "strongpassword1",
       }).success,
       true
+    );
+  });
+});
+
+describe("cloudinary signed uploads", () => {
+  it("locks uploads to branchink folder, blocks SVG, and produces deterministic SHA-1 signatures", async () => {
+    const signed = await createSignedCloudinaryUpload(
+      { cloudName: "demo-cloud", apiKey: "12345", apiSecret: "secret-key", folder: "branchink" },
+      1700000000
+    );
+    assert.equal(signed.folder, "branchink");
+    assert.ok(!signed.allowedFormats.includes("svg"));
+    assert.equal(signed.signature.length, 40);
+    assert.equal(signed.uploadUrl, "https://api.cloudinary.com/v1_1/demo-cloud/image/upload");
+  });
+
+  it("validates Cloudinary image URLs strictly", () => {
+    assert.equal(
+      isValidCloudinaryImageUrl("https://res.cloudinary.com/demo-cloud/image/upload/v1/branchink/pic.webp", "demo-cloud"),
+      true
+    );
+    assert.equal(
+      isValidCloudinaryImageUrl("https://evil.example/payload.svg", "demo-cloud"),
+      false
+    );
+    assert.equal(
+      isValidCloudinaryImageUrl("http://res.cloudinary.com/demo-cloud/image/upload/v1/branchink/pic.png", "demo-cloud"),
+      false
     );
   });
 });

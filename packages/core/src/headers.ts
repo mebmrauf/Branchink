@@ -17,7 +17,7 @@ export function buildSecurityHeaders(options: { isDev: boolean; allowTurnstile?:
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self' data:",
-    `connect-src 'self' https://challenges.cloudflare.com${options.isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self' https://challenges.cloudflare.com https://api.cloudinary.com${options.isDev ? " ws: wss:" : ""}`,
     `frame-src ${frameSrc}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
