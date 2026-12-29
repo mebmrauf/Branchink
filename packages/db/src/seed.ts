@@ -40,11 +40,11 @@ function daysAgo(days: number): Date {
 
 const SEED_USERS = [
   {
-    id: "seed-user-bmrauf",
-    handle: "bmrauf",
-    name: "B M Rauf",
-    email: "rauf@branchink-seed.local",
-    bio: "CS graduate and full-stack builder in Dhaka. Writing living field notes on Postgres, Cloudflare Workers, and web security.",
+    id: "seed-user-nadia",
+    handle: "nadia",
+    name: "Nadia Islam",
+    email: "nadia@branchink-seed.local",
+    bio: "Systems engineer writing practical field notes on serverless databases, Next.js, and shipping maintainable web apps.",
     role: "author" as const,
     trustTier: "trusted" as const,
   },
@@ -172,7 +172,7 @@ async function seed() {
     {
       id: "seed-post-neon-workers",
       slug: "neon-postgres-cloudflare-workers-notes",
-      authorId: "seed-user-bmrauf",
+      authorId: "seed-user-nadia",
       rootPostId: "seed-post-neon-workers",
       forkedFromPostId: null,
       forkedFromRevisionId: null,
@@ -191,7 +191,7 @@ async function seed() {
         {
           id: "seed-rev-nw-1",
           editionNumber: 1,
-          authorId: "seed-user-bmrauf",
+          authorId: "seed-user-nadia",
           title: "Field Notes: Running Neon Postgres Behind Cloudflare Workers",
           summary: "Why classic TCP pools fail on V8 isolates and how stateless HTTP drivers keep cold starts predictable.",
           contentMd: `# Why Classic Postgres Pools Break at the Edge\n\nTraditional Node.js apps open persistent TCP pools once at boot. Cloudflare Workers reuse short-lived V8 isolates across requests, so hanging TCP sockets throw I/O ownership errors.\n\n## Our First Setup\n\nWe switched to \`@neondatabase/serverless\` over HTTP and added \`nodejs_compat\` in \`wrangler.jsonc\`.\n\n\`\`\`ts\nimport { neon } from "@neondatabase/serverless";\nimport { drizzle } from "drizzle-orm/neon-http";\n\nconst sql = neon(process.env.DATABASE_URL!);\nexport const db = drizzle(sql);\n\`\`\`\n\n## What Went Wrong First\n\nQuerying Neon on every anonymous page load burned compute hours and exposed a 400ms wake-up delay after idle periods.`,
@@ -202,7 +202,7 @@ async function seed() {
         {
           id: "seed-rev-nw-2",
           editionNumber: 2,
-          authorId: "seed-user-bmrauf",
+          authorId: "seed-user-nadia",
           title: "Field Notes: Running Neon Postgres Behind Cloudflare Workers",
           summary: "Request-scoped Neon factories and immutable CDN caching so 95% of reads skip the database.",
           contentMd: `# Why Classic Postgres Pools Break at the Edge\n\nTraditional Node.js apps open persistent TCP pools once at boot. Cloudflare Workers reuse short-lived V8 isolates across requests, so hanging TCP sockets throw I/O ownership errors.\n\n## Request-Scoped Factory\n\nWe replaced the module-level singleton with a clean request-scoped helper.\n\n\`\`\`ts\nimport { neon } from "@neondatabase/serverless";\nimport { drizzle } from "drizzle-orm/neon-http";\n\nexport function getDb(url: string) {\n  return drizzle(neon(url));\n}\n\`\`\`\n\n## Immutable Caching Fix\n\nBecause historical editions never mutate, every edition URL carries long CDN cache headers.\n\n> Rule of thumb: keep Neon asleep for 95% of anonymous reads.`,
@@ -213,7 +213,7 @@ async function seed() {
         {
           id: "seed-rev-nw-3",
           editionNumber: 3,
-          authorId: "seed-user-bmrauf",
+          authorId: "seed-user-nadia",
           title: "Field Notes: Running Neon Postgres Behind Cloudflare Workers",
           summary: "Stateless HTTP drivers, immutable CDN caching, and why explicit Singapore region placement matters.",
           contentMd: `# Why Classic Postgres Pools Break at the Edge\n\nTraditional Node.js apps open persistent TCP pools once at boot. Cloudflare Workers reuse short-lived V8 isolates across requests, so hanging TCP sockets throw I/O ownership errors.\n\n## Request-Scoped Factory\n\nWe replaced the module-level singleton with a clean request-scoped helper.\n\n\`\`\`ts\nimport { neon } from "@neondatabase/serverless";\nimport { drizzle } from "drizzle-orm/neon-http";\n\nexport function getDb(url: string) {\n  return drizzle(neon(url));\n}\n\`\`\`\n\n## Immutable Caching Fix\n\nBecause historical editions never mutate, every edition URL carries long CDN cache headers.\n\n## Region Placement Tip (via @tania)\n\nDo not assume Hyperdrive automatically moves compute next to your database. Set \`placement.region: "aws:ap-southeast-1"\` in \`wrangler.jsonc\` when routes run multiple sequential queries against Neon Singapore.\n\n> Rule of thumb: keep Neon asleep for 95% of anonymous reads, and keep compute near Singapore for the other 5%.`,
@@ -250,7 +250,7 @@ async function seed() {
           title: "Singapore Latency Notes: Forking Rauf's Neon + Workers Guide",
           summary: "Real cold vs warm response times measured from Dhaka against Neon ap-southeast-1.",
           contentMd: `# Forked Take: Real Numbers From Dhaka\n\nI forked Edition v2 to publish measurements from our university club web app.\n\n## Observed Response Times\n\n- Cold Neon wake-up (after 5+ min idle): ~410 ms\n- Warm cached edition read (CDN hit): ~19 ms\n- Warm DB write (insert + hash): ~140 ms\n\nAlways cache immutable editions so students opening study guides never wake the database unnecessarily.`,
-          changeNote: "Initial fork from @bmrauf's v2",
+          changeNote: "Initial fork from @nadia's v2",
           isMistakeCorrection: false,
           createdAt: daysAgo(6),
         },
@@ -377,7 +377,7 @@ async function seed() {
     {
       id: "seed-post-student-portfolio",
       slug: "why-plain-crud-blogs-no-longer-stand-out",
-      authorId: "seed-user-bmrauf",
+      authorId: "seed-user-nadia",
       rootPostId: "seed-post-student-portfolio",
       forkedFromPostId: null,
       forkedFromRevisionId: null,
@@ -396,7 +396,7 @@ async function seed() {
         {
           id: "seed-rev-sp-1",
           editionNumber: 1,
-          authorId: "seed-user-bmrauf",
+          authorId: "seed-user-nadia",
           title: "Why Students Should Build Systems Instead of Plain CRUD Blogs",
           summary: "Adding revision diffs, patch proposals, and strict security boundaries turns a classic project into something memorable.",
           contentMd: `# Move Beyond Create, Read, Update, Delete\n\nEvery recruiter has seen fifty clones of a basic blog app.\n\n## Features That Signal Real Engineering\n\n- Immutable revision history with content hashes.\n- Conflict-aware inline patch proposals.\n- Clean separation between public traffic and moderation tools.`,
@@ -527,7 +527,7 @@ async function seed() {
       proposedExcerpt: "Do not assume Hyperdrive automatically moves compute next to your database. Set placement.region to aws:ap-southeast-1 for Neon Singapore.",
       rationale: "Many builders confuse pooling with compute placement. Highlighting this avoids extra round-trips on writes.",
       status: "accepted" as const,
-      reviewedBy: "seed-user-bmrauf",
+      reviewedBy: "seed-user-nadia",
       reviewNote: "Great clarification. Merged into Edition v3.",
       resultingRevisionId: "seed-rev-nw-3",
       createdAt: daysAgo(3),
@@ -621,7 +621,7 @@ async function seed() {
     {
       id: "seed-cmt-3",
       postId: "seed-post-neon-workers",
-      authorId: "seed-user-bmrauf",
+      authorId: "seed-user-nadia",
       parentCommentId: "seed-cmt-2",
       depth: 2,
       replyType: "general" as const,
@@ -631,7 +631,7 @@ async function seed() {
     {
       id: "seed-cmt-4",
       postId: "seed-post-dhaka-latency",
-      authorId: "seed-user-bmrauf",
+      authorId: "seed-user-nadia",
       parentCommentId: null,
       depth: 0,
       replyType: "experience" as const,

@@ -213,7 +213,7 @@ I forked Rauf's Edition 2 guide to share numbers from testing our university pro
 ## Practical Advice
 
 Always return immutable cache headers on historical editions so students opening lecture notes never trigger database wake-ups.`,
-        changeNote: "Initial fork from @bmrauf's v2",
+        changeNote: "Initial fork from @nadia's v2",
         isMistakeCorrection: false,
         authorHandle: "rafiq",
         authorName: "Rafiq Hasan",
