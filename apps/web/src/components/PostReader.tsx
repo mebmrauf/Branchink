@@ -332,7 +332,7 @@ export function PostReader({
                   <div className="flex items-center justify-between font-semibold">
                     <span>v{rev.editionNumber}</span>
                     <span className="text-[11px] font-normal text-stone-400">
-                      {new Date(rev.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      {new Date(rev.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
                     </span>
                   </div>
                   <p className="mt-1 line-clamp-2 text-[11px] text-stone-500">{rev.changeNote}</p>

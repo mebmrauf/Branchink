@@ -19,7 +19,7 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
         ) : null}
         {openPatchCount > 0 ? <Badge tone="neutral">{openPatchCount} open patch</Badge> : null}
         <span className="ml-auto text-xs text-stone-400">
-          {new Date(post.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          {new Date(post.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
         </span>
       </div>
 

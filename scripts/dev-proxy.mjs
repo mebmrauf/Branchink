@@ -10,6 +10,7 @@
  * directly to its own isolated Worker deployment.
  */
 import http from "node:http";
+import net from "node:net";
 import { spawn } from "node:child_process";
 
 const PROXY_PORT = 3000;
@@ -65,6 +66,26 @@ const server = http.createServer((req, res) => {
   });
 
   req.pipe(upstream, { end: true });
+});
+
+server.on("upgrade", (req, socket, head) => {
+  const targetPort = resolveTargetPort(req.headers.host);
+  if (!targetPort) {
+    socket.destroy();
+    return;
+  }
+  const upstream = net.connect(targetPort, "127.0.0.1", () => {
+    const headerLines = [`${req.method} ${req.url} HTTP/${req.httpVersion}`];
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      headerLines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
+    }
+    upstream.write(`${headerLines.join("\r\n")}\r\n\r\n`);
+    if (head && head.length > 0) upstream.write(head);
+    socket.pipe(upstream);
+    upstream.pipe(socket);
+  });
+  upstream.on("error", () => socket.destroy());
+  socket.on("error", () => upstream.destroy());
 });
 
 server.listen(PROXY_PORT, "127.0.0.1", () => {
