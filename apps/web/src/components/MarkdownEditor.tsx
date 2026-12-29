@@ -113,12 +113,12 @@ export function MarkdownEditor() {
 
   return (
     <form onSubmit={handlePublish} className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Badge tone="pine">Edition v1</Badge>
-          <span className="font-mono text-xs text-[#73706a] tabular-nums dark:text-[#9aa4ae]">
-            Trail: <strong className="text-[#14181c] dark:text-[#f7f5f0]">{snapshots}</strong> snapshots,{" "}
-            <strong className="text-[#14181c] dark:text-[#f7f5f0]">{minutes}m</strong>
+          <span className="font-mono text-xs text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
+            Trail: <strong className="text-[#111827] dark:text-[#f3f4f6]">{snapshots}</strong>{" "}
+            {snapshots === 1 ? "snapshot" : "snapshots"}, <strong className="text-[#111827] dark:text-[#f3f4f6]">{minutes}m</strong>
           </span>
         </div>
 
@@ -128,13 +128,13 @@ export function MarkdownEditor() {
             id="post-visibility"
             value={visibility}
             onChange={(e) => setVisibility(e.target.value as "public" | "followers" | "private")}
-            className="min-h-[36px] rounded-xl border border-[#e2e5ea] bg-white px-2.5 text-xs font-semibold text-[#111827] focus:border-[#0f766e] focus:outline-none sm:min-h-[32px] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6]"
+            className="h-9 shrink-0 rounded-xl border border-[#e2e5ea] bg-white px-3 text-xs font-semibold leading-none text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
           >
             <option value="public">Public</option>
             <option value="followers">Followers only</option>
             <option value="private">Private</option>
           </select>
-          <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#d6d1c7] bg-white px-3 py-1.5 text-xs font-medium text-[#14181c] transition-colors hover:bg-[#efece6] sm:min-h-[32px] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#e7e5e0] dark:hover:bg-[#1f2933]">
+          <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] whitespace-nowrap transition-colors hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:bg-[#1e2936]">
             Upload image
             <input
               type="file"
@@ -147,67 +147,85 @@ export function MarkdownEditor() {
               }}
             />
           </label>
-          <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden dark:border-[#252e38] dark:bg-[#101418]">
+          <div className="inline-flex h-9 shrink-0 items-center rounded-xl border border-[#e5e7eb] bg-[#f3f4f6] p-0.5 lg:hidden dark:border-[#222c38] dark:bg-[#0b0f14]">
             <button
               type="button"
               onClick={() => setTab("write")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "write" ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]" : "text-[#52524e] dark:text-[#9aa4ae]"}`}
+              className={`h-full cursor-pointer rounded-lg px-3 text-xs font-semibold transition-all ${
+                tab === "write"
+                  ? "bg-white text-[#111827] shadow-xs dark:bg-[#161e27] dark:text-[#f3f4f6]"
+                  : "text-[#6b7280] dark:text-[#94a3b8]"
+              }`}
             >
               Write
             </button>
             <button
               type="button"
               onClick={() => setTab("preview")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "preview" ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]" : "text-[#52524e] dark:text-[#9aa4ae]"}`}
+              className={`h-full cursor-pointer rounded-lg px-3 text-xs font-semibold transition-all ${
+                tab === "preview"
+                  ? "bg-white text-[#111827] shadow-xs dark:bg-[#161e27] dark:text-[#f3f4f6]"
+                  : "text-[#6b7280] dark:text-[#94a3b8]"
+              }`}
             >
               Preview
             </button>
           </div>
-          <Button type="submit" size="sm" disabled={busy}>
+          <Button type="submit" size="sm" disabled={busy} className="h-9 min-h-[36px] sm:min-h-[36px] shrink-0">
             {busy ? "Publishing..." : "Publish Edition v1"}
           </Button>
         </div>
       </div>
 
       {message ? (
-        <div className="rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs text-[#9a3412]">
+        <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-xs text-[#b45309] dark:border-[#92400e] dark:bg-[#451a03]/40 dark:text-[#fcd34d]">
           {message}
         </div>
       ) : null}
 
-      <Card className="space-y-4 p-4 sm:p-6">
-        <input
+      <Card className="space-y-4 p-5 sm:p-6">
+        <textarea
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            e.currentTarget.style.height = "auto";
+            e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+          }}
+          rows={1}
           placeholder="Title of your living post"
           required
-          className="bk-serif w-full bg-transparent text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] placeholder:text-[#a8a29e] focus:outline-none dark:text-[#f7f5f0] dark:placeholder:text-[#64707d]"
+          className="bk-serif w-full resize-none overflow-hidden bg-transparent text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-[#111827] placeholder:text-[#9ca3af] focus:outline-none dark:text-[#f3f4f6] dark:placeholder:text-[#64748b]"
         />
-        <input
+        <textarea
           value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          placeholder="One-sentence summary shown in the index and diff header"
+          onChange={(e) => {
+            setSummary(e.target.value);
+            e.currentTarget.style.height = "auto";
+            e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+          }}
+          rows={2}
+          placeholder="One-sentence summary shown in the feed and link preview"
           required
-          className="w-full border-b border-[#e4e0d8] bg-transparent pb-3 text-sm text-[#52524e] placeholder:text-[#a8a29e] focus:border-[#134e4a] focus:outline-none dark:border-[#252e38] dark:text-[#c5ccd4] dark:placeholder:text-[#64707d]"
+          className="w-full resize-none overflow-hidden border-b border-[#e5e7eb] bg-transparent pb-3 text-sm leading-relaxed text-[#4b5563] placeholder:text-[#9ca3af] focus:border-[#0f766e] focus:outline-none dark:border-[#222c38] dark:text-[#cbd5e1] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf]"
         />
 
-        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Tags (comma-separated)</span>
+        <div className="grid grid-cols-1 gap-3.5 text-xs sm:grid-cols-2">
+          <label className="block space-y-1.5">
+            <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Tags (comma-separated)</span>
             <input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="e.g. architecture, security, guides"
-              className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              className="min-h-[40px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
             />
           </label>
-          <label className="space-y-1">
-            <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Freshness Stamp (stack tested on)</span>
+          <label className="block space-y-1.5">
+            <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Freshness Stamp (stack tested on)</span>
             <input
               value={freshness}
               onChange={(e) => setFreshness(e.target.value)}
-              placeholder="e.g. Node 22, TypeScript 5"
-              className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              placeholder="e.g. Next.js 16, Postgres 17"
+              className="min-h-[40px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
             />
           </label>
         </div>
@@ -215,7 +233,7 @@ export function MarkdownEditor() {
         {/* Side-by-side on desktop, tabbed on mobile/tablet */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className={tab === "write" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block dark:text-[#9aa4ae]">
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
               Markdown Source
             </div>
             <textarea
@@ -223,16 +241,16 @@ export function MarkdownEditor() {
               onChange={(e) => setContentMd(e.target.value)}
               rows={16}
               required
-              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0] dark:focus:bg-[#101418]"
+              className="w-full rounded-xl border border-[#e2e5ea] bg-[#f8f9f7] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#111827] focus:border-[#0f766e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf] dark:focus:bg-[#0b0f14]"
             />
           </div>
 
           <div className={tab === "preview" ? "block" : "hidden lg:block"}>
-            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block dark:text-[#9aa4ae]">
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280] lg:block dark:text-[#94a3b8]">
               Live Preview
             </div>
             <div
-              className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5 dark:border-[#252e38] dark:bg-[#101418]"
+              className="bk-prose max-w-none min-h-[340px] max-h-[460px] overflow-y-auto rounded-xl border border-[#e5e7eb] bg-white p-4 sm:p-5 dark:border-[#222c38] dark:bg-[#0b0f14]"
               dangerouslySetInnerHTML={{ __html: previewHtml }}
             />
           </div>

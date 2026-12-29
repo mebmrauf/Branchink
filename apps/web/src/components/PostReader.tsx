@@ -362,17 +362,27 @@ export function PostReader({
                 Edition v{post.editionCount} stays preserved in history so links never break.
               </p>
               <form onSubmit={handlePublishEdition} className="mt-4 space-y-3">
-                <input
+                <textarea
                   value={edTitle}
-                  onChange={(e) => setEdTitle(e.target.value)}
+                  onChange={(e) => {
+                    setEdTitle(e.target.value);
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
+                  rows={1}
                   required
-                  className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
+                  className="w-full resize-none overflow-hidden rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
                 />
-                <input
+                <textarea
                   value={edSummary}
-                  onChange={(e) => setEdSummary(e.target.value)}
+                  onChange={(e) => {
+                    setEdSummary(e.target.value);
+                    e.currentTarget.style.height = "auto";
+                    e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                  }}
+                  rows={2}
                   required
-                  className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm text-[#4b5563] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#cbd5e1]"
+                  className="w-full resize-none overflow-hidden rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm text-[#4b5563] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#cbd5e1]"
                 />
                 <textarea
                   value={edContent}
