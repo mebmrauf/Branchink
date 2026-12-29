@@ -290,3 +290,16 @@ export const auditLogs = pgTable(
   },
   (table) => [index("audit_logs_created_idx").on(table.createdAt)]
 );
+
+/**
+ * Global atomic rate-limit counters shared across all Cloudflare PoPs/isolates.
+ */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(1),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("rate_limits_reset_at_idx").on(table.resetAt)]
+);
