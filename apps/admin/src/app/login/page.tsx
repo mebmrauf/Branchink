@@ -40,9 +40,9 @@ export default function AdminLoginPage() {
           <Logo inverted subtitle="Admin Console" />
         </div>
 
-        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Admin Sign In</h1>
+        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Sign In</h1>
         <p className="mt-1.5 text-xs leading-relaxed text-[#9aa4ae]">
-          Authorized personnel only. Sign in with your administrator credentials.
+          Enter your administrator email and password.
         </p>
 
         {error ? (
@@ -82,10 +82,6 @@ export default function AdminLoginPage() {
             {busy ? "Verifying..." : "Sign in to Admin Console"}
           </button>
         </form>
-
-        <p className="mt-5 text-[11px] leading-relaxed text-[#7c8794]">
-          Protected workspace. All sign-in and moderation actions are logged.
-        </p>
       </div>
     </main>
   );

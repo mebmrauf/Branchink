@@ -8,7 +8,7 @@ export async function GET() {
   const { posts } = await listLivingPosts();
 
   const lines = [
-    "# Branchink",
+    "# BranchInk",
     "",
     "> Living, forkable posts: Git-style evolution for human writing, without GitHub's friction.",
     "",

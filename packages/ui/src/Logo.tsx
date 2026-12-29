@@ -4,7 +4,7 @@ export interface LogoProps {
 }
 
 /**
- * Branchink brand mark: a geometric fountain pen nib whose breather hole and
+ * BranchInk brand mark: a geometric fountain pen nib whose breather hole and
  * ink slit fork into a subtle version-control branch.
  */
 export function Logo({ inverted = false, subtitle }: LogoProps) {
@@ -51,7 +51,7 @@ export function Logo({ inverted = false, subtitle }: LogoProps) {
             inverted ? "text-[#f7f5f0]" : "text-[#14181c]"
           }`}
         >
-          Branchink
+          BranchInk
         </span>
         {subtitle ? (
           <span

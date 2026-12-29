@@ -216,7 +216,7 @@ export function MarkdownEditor() {
 
           <div className={tab === "preview" ? "block" : "hidden lg:block"}>
             <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
-              Escaped Safe Preview
+              Live Preview
             </div>
             <div
               className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5"

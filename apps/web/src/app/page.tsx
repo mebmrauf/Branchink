@@ -32,7 +32,7 @@ export default async function HomePage() {
             Writing that evolves instead of rotting.
           </h1>
           <p className="mt-4 max-w-xl text-[15px] sm:text-base leading-relaxed text-[#52524e]">
-            Branchink treats every post like a living document: immutable Editions with readable
+            BranchInk treats every post like a living document: immutable Editions with readable
             diffs, paragraph-anchored community patches with co-author credit, and clean forks that
             preserve lineage.
           </p>
@@ -211,7 +211,7 @@ export default async function HomePage() {
             <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#52524e]">
               <li><strong className="text-[#14181c]">1. No silent edits.</strong> Readers inspect changelogs and line diffs between Editions.</li>
               <li><strong className="text-[#14181c]">2. Fixes earn credit.</strong> Accepted patches add contributors automatically.</li>
-              <li><strong className="text-[#14181c]">3. Honest craft.</strong> Writing Trail captures effort without flaky AI detectors.</li>
+              <li><strong className="text-[#14181c]">3. Honest craft.</strong> Writing Trail highlights real drafting sessions.</li>
             </ol>
           </div>
 

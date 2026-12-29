@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Button } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
@@ -5,6 +6,12 @@ import { getAppLimits } from "@branchink/core";
 import { searchLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Search Living Posts",
+  description: "Explore living posts by title, author handle, or topic tag on BranchInk.",
+  alternates: { canonical: "/search" },
+};
 
 export default async function SearchPage({
   searchParams,

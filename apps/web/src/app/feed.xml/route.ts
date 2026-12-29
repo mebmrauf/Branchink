@@ -29,7 +29,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Branchink: Living, Forkable Posts</title>
+    <title>BranchInk: Living, Forkable Posts</title>
     <link>${escapeHtml(baseUrl)}</link>
     <description>Versioned essays and technical guides that evolve with diffs and community patches.</description>
     <language>en</language>${items}

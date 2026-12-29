@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getPublicAppUrl } from "@branchink/core";
 import { Badge, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
 import { ProfileEditor } from "@/components/ProfileEditor";
@@ -7,6 +9,22 @@ import { getAuthorProfile } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle } = await params;
+  const { profile } = await getAuthorProfile(handle);
+  if (!profile) return { title: "Author not found" };
+  const baseUrl = getPublicAppUrl();
+  return {
+    title: `${profile.name} (@${profile.handle})`,
+    description: profile.bio || `Living posts authored by ${profile.name} on BranchInk.`,
+    alternates: baseUrl ? { canonical: `${baseUrl}/u/${profile.handle}` } : undefined,
+  };
+}
 
 export default async function AuthorProfilePage({
   params,
@@ -49,7 +67,7 @@ export default async function AuthorProfilePage({
                 <Badge tone="neutral">@{profile.handle}</Badge>
               </div>
               <p className="mt-1 max-w-xl text-sm text-[#52524e]">
-                {profile.bio || "Author on Branchink publishing living, forkable posts."}
+                {profile.bio || "Author on BranchInk publishing living, forkable posts."}
               </p>
             </div>
           </div>

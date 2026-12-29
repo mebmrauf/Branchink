@@ -65,12 +65,12 @@ export default function AuthPage() {
         </div>
 
         <h1 className="bk-serif text-2xl font-bold tracking-tight text-[#14181c]">
-          {mode === "login" ? "Welcome back" : "Join Branchink"}
+          {mode === "login" ? "Welcome back" : "Join BranchInk"}
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-[#52524e]">
           {mode === "register"
             ? "Passwords require at least 8 characters. We will email you a verification link."
-            : "Sign in with your Branchink email and password."}
+            : "Sign in with your BranchInk email and password."}
         </p>
 
         {status ? (
@@ -139,10 +139,6 @@ export default function AuthPage() {
             {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
           </Button>
         </form>
-
-        <p className="mt-5 text-center text-[11px] text-[#73706a]">
-          Your account credentials are protected with salted cryptographic hashing.
-        </p>
       </Card>
     </div>
   );
