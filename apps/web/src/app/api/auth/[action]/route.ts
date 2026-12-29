@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import {
+  buildPasswordResetEmail,
+  buildVerificationEmail,
   forgotPasswordSchema,
   getPublicAppUrl,
   hashPassword,
@@ -9,14 +11,12 @@ import {
   RATE_LIMIT_POLICIES,
   registerSchema,
   resetPasswordSchema,
-  sendPasswordResetEmail,
-  sendVerificationEmail,
   sha256Hex,
   verifyBotTrap,
   verifyPassword,
   verifyTurnstileToken,
 } from "@branchink/core";
-import { emailVerificationTokens, getDb, isDatabaseConfigured, passwordResetTokens, users } from "@branchink/db";
+import { emailVerificationTokens, enqueueAndAttemptEmail, getDb, isDatabaseConfigured, passwordResetTokens, users } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { clearWebSessionCookie, createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
 
@@ -228,21 +228,27 @@ export async function POST(
 
     const appUrl = getPublicAppUrl();
     const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
-    const emailResult = await sendVerificationEmail({
-      apiKey: process.env.RESEND_API_KEY ?? "",
-      from: process.env.RESEND_FROM_EMAIL ?? "",
-      to: parsed.data.email,
-      name: parsed.data.name,
-      verifyUrl,
+    const emailResult = await enqueueAndAttemptEmail({
+      kind: "verify_email",
+      message: buildVerificationEmail({
+        to: parsed.data.email,
+        name: parsed.data.name,
+        verifyUrl,
+      }),
+      transport: {
+        apiKey: process.env.RESEND_API_KEY ?? "",
+        from: process.env.RESEND_FROM_EMAIL ?? "",
+      },
     });
 
     const response = NextResponse.json(
       {
         ok: true,
         emailSent: emailResult.ok,
+        emailQueued: emailResult.queued,
         message: emailResult.ok
           ? "Account created! Check your inbox to verify your email."
-          : "Account created. Verification email could not be sent right now.",
+          : "Account created! Verification email is queued and will retry automatically.",
       },
       { status: 201 }
     );
@@ -379,12 +385,17 @@ export async function POST(
 
       const appUrl = getPublicAppUrl();
       const resetUrl = `${appUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
-      await sendPasswordResetEmail({
-        apiKey: process.env.RESEND_API_KEY ?? "",
-        from: process.env.RESEND_FROM_EMAIL ?? "",
-        to: user.email,
-        name: user.name,
-        resetUrl,
+      await enqueueAndAttemptEmail({
+        kind: "reset_password",
+        message: buildPasswordResetEmail({
+          to: user.email,
+          name: user.name,
+          resetUrl,
+        }),
+        transport: {
+          apiKey: process.env.RESEND_API_KEY ?? "",
+          from: process.env.RESEND_FROM_EMAIL ?? "",
+        },
       });
     }
 
@@ -392,6 +403,62 @@ export async function POST(
     return NextResponse.json({
       ok: true,
       message: "If an account exists for that email, a password reset link has been sent.",
+    });
+  }
+
+  if (action === "resend-verification") {
+    const session = await getCurrentWebSession();
+    if (!session) {
+      return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    }
+    const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.authResendVerify, session.sub);
+    if (limited) return limited;
+
+    const [user] = await db
+      .select({ id: users.id, name: users.name, email: users.email, emailVerified: users.emailVerified })
+      .from(users)
+      .where(eq(users.id, session.sub))
+      .limit(1);
+
+    if (!user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+    if (user.emailVerified) {
+      return NextResponse.json({ ok: true, message: "Your email is already verified." });
+    }
+
+    await db
+      .update(emailVerificationTokens)
+      .set({ usedAt: new Date() })
+      .where(and(eq(emailVerificationTokens.userId, user.id), isNull(emailVerificationTokens.usedAt)));
+
+    const rawToken = randomTokenHex(32);
+    const tokenHash = await sha256Hex(rawToken);
+    await db.insert(emailVerificationTokens).values({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      tokenHash,
+      expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
+    });
+
+    const appUrl = getPublicAppUrl();
+    const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+    const sent = await enqueueAndAttemptEmail({
+      kind: "verify_email",
+      message: buildVerificationEmail({
+        to: user.email,
+        name: user.name,
+        verifyUrl,
+      }),
+      transport: {
+        apiKey: process.env.RESEND_API_KEY ?? "",
+        from: process.env.RESEND_FROM_EMAIL ?? "",
+      },
+    });
+
+    return NextResponse.json({
+      ok: true,
+      message: sent.ok
+        ? "Verification email sent! Check your inbox."
+        : "Verification email is queued and will retry automatically.",
     });
   }
 

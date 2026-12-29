@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { RATE_LIMIT_POLICIES } from "@branchink/core";
 import { getDb, isDatabaseConfigured, posts, reactions } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
@@ -32,16 +32,34 @@ export async function POST(
     .limit(1);
 
   if (existing) {
-    await db
-      .delete(reactions)
-      .where(and(eq(reactions.userId, session.sub), eq(reactions.postId, post.id)));
-    const nextCount = Math.max(0, post.likeCount - 1);
-    await db.update(posts).set({ likeCount: nextCount }).where(eq(posts.id, post.id));
-    return NextResponse.json({ ok: true, liked: false, likeCount: nextCount });
+    const [, updatedRows] = await db.batch([
+      db
+        .delete(reactions)
+        .where(and(eq(reactions.userId, session.sub), eq(reactions.postId, post.id))),
+      db
+        .update(posts)
+        .set({ likeCount: sql`GREATEST(0, ${posts.likeCount} - 1)` })
+        .where(eq(posts.id, post.id))
+        .returning({ likeCount: posts.likeCount }),
+    ]);
+    return NextResponse.json({ ok: true, liked: false, likeCount: updatedRows[0]?.likeCount ?? 0 });
   }
 
-  await db.insert(reactions).values({ userId: session.sub, postId: post.id }).onConflictDoNothing();
-  const nextCount = post.likeCount + 1;
-  await db.update(posts).set({ likeCount: nextCount }).where(eq(posts.id, post.id));
-  return NextResponse.json({ ok: true, liked: true, likeCount: nextCount });
+  const [insertedRows, updatedRows] = await db.batch([
+    db
+      .insert(reactions)
+      .values({ userId: session.sub, postId: post.id })
+      .onConflictDoNothing()
+      .returning({ postId: reactions.postId }),
+    db.select({ likeCount: posts.likeCount }).from(posts).where(eq(posts.id, post.id)).limit(1),
+  ]);
+  if (insertedRows.length > 0) {
+    const [inc] = await db
+      .update(posts)
+      .set({ likeCount: sql`${posts.likeCount} + 1` })
+      .where(eq(posts.id, post.id))
+      .returning({ likeCount: posts.likeCount });
+    return NextResponse.json({ ok: true, liked: true, likeCount: inc?.likeCount ?? 0 });
+  }
+  return NextResponse.json({ ok: true, liked: true, likeCount: updatedRows[0]?.likeCount ?? post.likeCount });
 }

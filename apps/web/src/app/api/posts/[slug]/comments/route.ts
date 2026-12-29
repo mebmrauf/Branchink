@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createCommentSchema, getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
 import { comments, getDb, isDatabaseConfigured, posts } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
@@ -16,6 +16,9 @@ export async function POST(
   const session = await getCurrentWebSession();
   if (!session) {
     return NextResponse.json({ error: "Sign in to post a comment." }, { status: 401 });
+  }
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before commenting." }, { status: 403 });
   }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.commentCreate, session.sub);
   if (limited) return limited;
@@ -56,21 +59,22 @@ export async function POST(
   }
 
   const commentId = crypto.randomUUID();
-  await db.insert(comments).values({
-    id: commentId,
-    postId: post.id,
-    authorId: session.sub,
-    parentCommentId: parentId,
-    depth,
-    replyType: parsed.data.replyType,
-    bodyMd: parsed.data.bodyMd,
-    status: "visible",
-  });
-
-  await db
-    .update(posts)
-    .set({ commentCount: post.commentCount + 1, updatedAt: new Date() })
-    .where(eq(posts.id, post.id));
+  await db.batch([
+    db.insert(comments).values({
+      id: commentId,
+      postId: post.id,
+      authorId: session.sub,
+      parentCommentId: parentId,
+      depth,
+      replyType: parsed.data.replyType,
+      bodyMd: parsed.data.bodyMd,
+      status: "visible",
+    }),
+    db
+      .update(posts)
+      .set({ commentCount: sql`${posts.commentCount} + 1`, updatedAt: new Date() })
+      .where(eq(posts.id, post.id)),
+  ]);
 
   return NextResponse.json({ ok: true, id: commentId }, { status: 201 });
 }

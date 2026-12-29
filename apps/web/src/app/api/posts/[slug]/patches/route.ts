@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   createPatchSchema,
   RATE_LIMIT_POLICIES,
@@ -21,6 +21,9 @@ export async function POST(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in to propose a patch." }, { status: 401 });
+  if (session.emailVerified === false) {
+    return NextResponse.json({ error: "Verify your email address before proposing patches." }, { status: 403 });
+  }
   const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.patchCreate, session.sub);
   if (limited) return limited;
 
@@ -45,23 +48,24 @@ export async function POST(
   if (!post) return NextResponse.json({ error: "Post not found." }, { status: 404 });
 
   const patchId = crypto.randomUUID();
-  await db.insert(patches).values({
-    id: patchId,
-    postId: post.id,
-    baseRevisionId: parsed.data.baseRevisionId,
-    authorId: session.sub,
-    patchType: parsed.data.patchType,
-    anchorBlockId: parsed.data.anchorBlockId,
-    originalExcerpt: parsed.data.originalExcerpt,
-    proposedExcerpt: parsed.data.proposedExcerpt,
-    rationale: parsed.data.rationale,
-    status: "open",
-  });
-
-  await db
-    .update(posts)
-    .set({ patchCount: post.patchCount + 1, updatedAt: new Date() })
-    .where(eq(posts.id, post.id));
+  await db.batch([
+    db.insert(patches).values({
+      id: patchId,
+      postId: post.id,
+      baseRevisionId: parsed.data.baseRevisionId,
+      authorId: session.sub,
+      patchType: parsed.data.patchType,
+      anchorBlockId: parsed.data.anchorBlockId,
+      originalExcerpt: parsed.data.originalExcerpt,
+      proposedExcerpt: parsed.data.proposedExcerpt,
+      rationale: parsed.data.rationale,
+      status: "open",
+    }),
+    db
+      .update(posts)
+      .set({ patchCount: sql`${posts.patchCount} + 1`, updatedAt: new Date() })
+      .where(eq(posts.id, post.id)),
+  ]);
 
   return NextResponse.json({ ok: true, patchId }, { status: 201 });
 }
@@ -137,7 +141,7 @@ export async function PATCH(
   const renderedHtml = renderSafeMarkdownHtml(updatedMd);
   const contentSha256 = (await sha256Hex(updatedMd)).slice(0, 16);
 
-  await db.insert(postRevisions).values({
+  const insertRevOp = db.insert(postRevisions).values({
     id: newRevId,
     postId: post.id,
     editionNumber: nextEdition,
@@ -151,13 +155,11 @@ export async function PATCH(
     changeNote: parsed.data.reviewNote || `Accepted ${patch.patchType} patch`,
     isMistakeCorrection: patch.patchType === "correction",
   });
-
-  await db
+  const updatePostOp = db
     .update(posts)
     .set({ currentRevisionId: newRevId, editionCount: nextEdition, updatedAt: new Date() })
     .where(eq(posts.id, post.id));
-
-  await db
+  const updatePatchOp = db
     .update(patches)
     .set({
       status: "accepted",
@@ -169,10 +171,17 @@ export async function PATCH(
     .where(eq(patches.id, patch.id));
 
   if (patch.authorId !== post.authorId) {
-    await db
-      .insert(postCoauthors)
-      .values({ postId: post.id, userId: patch.authorId, patchId: patch.id })
-      .onConflictDoNothing();
+    await db.batch([
+      insertRevOp,
+      updatePostOp,
+      updatePatchOp,
+      db
+        .insert(postCoauthors)
+        .values({ postId: post.id, userId: patch.authorId, patchId: patch.id })
+        .onConflictDoNothing(),
+    ]);
+  } else {
+    await db.batch([insertRevOp, updatePostOp, updatePatchOp]);
   }
 
   return NextResponse.json({ ok: true, status: "accepted", editionNumber: nextEdition });

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getPublicAppUrl } from "@branchink/core";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { UnverifiedBanner } from "@/components/UnverifiedBanner";
 import { getCurrentWebSession } from "@/lib/session";
 
 const siteUrl = getPublicAppUrl();
@@ -66,6 +67,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen flex flex-col">
         <Navbar userEmail={session?.email ?? null} userHandle={session?.handle ?? null} />
+        {session && session.emailVerified === false ? (
+          <UnverifiedBanner email={session.email} />
+        ) : null}
         <main className="flex-1">{children}</main>
         <footer className="border-t border-stone-200/80 bg-white/60 py-8 mt-16 dark:border-[#252e38] dark:bg-[#101418]">
           <div className="bk-container flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-[#9aa4ae]">

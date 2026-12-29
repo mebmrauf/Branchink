@@ -17,6 +17,7 @@ export const RATE_LIMIT_POLICIES = {
   authRegister: { name: "auth_register", limit: 5, windowMs: 60_000 * 10, edgeBucket: "auth" },
   authForgotPassword: { name: "auth_forgot_password", limit: 3, windowMs: 60_000 * 15, edgeBucket: "auth" },
   authResetPassword: { name: "auth_reset_password", limit: 6, windowMs: 60_000 * 15, edgeBucket: "auth" },
+  authResendVerify: { name: "auth_resend_verify", limit: 3, windowMs: 60_000 * 15, edgeBucket: "auth" },
   profilePassword: { name: "profile_password", limit: 6, windowMs: 60_000 * 15, edgeBucket: "auth" },
   profileUpdate: { name: "profile_update", limit: 15, windowMs: 60_000 * 5, edgeBucket: "api" },
   profileDelete: { name: "profile_delete", limit: 3, windowMs: 60_000 * 15, edgeBucket: "auth" },

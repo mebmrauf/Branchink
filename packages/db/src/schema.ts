@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   pgEnum,
@@ -19,6 +20,7 @@ export const patchTypeEnum = pgEnum("patch_type", ["correction", "update", "addi
 export const patchStatusEnum = pgEnum("patch_status", ["open", "accepted", "rejected", "superseded", "withdrawn"]);
 export const replyTypeEnum = pgEnum("reply_type", ["question", "experience", "counterpoint", "general"]);
 export const reportStatusEnum = pgEnum("report_status", ["open", "reviewing", "actioned", "dismissed"]);
+export const emailOutboxStatusEnum = pgEnum("email_outbox_status", ["pending", "sent", "failed"]);
 
 export const users = pgTable(
   "users",
@@ -152,6 +154,10 @@ export const postRevisions = pgTable(
   (table) => [
     uniqueIndex("revisions_post_edition_uidx").on(table.postId, table.editionNumber),
     index("revisions_post_created_idx").on(table.postId, table.createdAt),
+    index("revisions_fts_idx").using(
+      "gin",
+      sql`to_tsvector('english', ${table.title} || ' ' || ${table.summary})`
+    ),
   ]
 );
 
@@ -302,4 +308,27 @@ export const rateLimits = pgTable(
     resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("rate_limits_reset_at_idx").on(table.resetAt)]
+);
+
+/**
+ * Durable transactional email outbox with retry scheduling and status tracking.
+ * Ensures verification and reset emails are never silently dropped on provider 429/5xx.
+ */
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    recipient: text("recipient").notNull(),
+    subject: text("subject").notNull(),
+    html: text("html").notNull(),
+    status: emailOutboxStatusEnum("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }).notNull().defaultNow(),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("email_outbox_status_retry_idx").on(table.status, table.nextRetryAt)]
 );
