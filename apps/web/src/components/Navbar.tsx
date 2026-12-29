@@ -32,9 +32,10 @@ export function Navbar({
         <div className="flex items-center gap-4 lg:gap-6 min-w-0">
           <Link
             href="/"
+            aria-label="BranchInk home"
             className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#0b0f14]"
           >
-            <Logo subtitle="Living Posts" />
+            <Logo subtitle="Living Posts" compactMobile={Boolean(userEmail)} />
           </Link>
 
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
@@ -85,7 +86,7 @@ export function Navbar({
           </div>
         </form>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <Link
             href="/search"
             aria-label="Search posts"
@@ -96,15 +97,18 @@ export function Navbar({
 
           <ThemeToggle />
 
-          <Link href="/write" aria-label="Write a post" title="Write a post">
-            <Button variant="secondary" size="sm" className="gap-1.5" tabIndex={-1}>
-              <PenIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Write</span>
-            </Button>
+          <Link
+            href="/write"
+            aria-label="Write a post"
+            title="Write a post"
+            className="inline-flex h-9 w-9 sm:w-auto items-center justify-center sm:gap-1.5 rounded-xl border border-[#e2e5ea] bg-white px-0 sm:px-3.5 text-xs font-semibold text-[#111827] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#cfd5dd] hover:bg-[#f3f4f6] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 whitespace-nowrap dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:border-[#394657] dark:hover:bg-[#1e2936] dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#0b0f14]"
+          >
+            <PenIcon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Write</span>
           </Link>
 
           {userEmail ? (
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <Link
                 href="/notifications"
                 aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
@@ -121,7 +125,7 @@ export function Navbar({
               <Link
                 href={`/u/${handle}`}
                 title={`View profile @${handle}`}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-2 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
+                className="inline-flex h-9 w-9 sm:w-auto items-center justify-center sm:justify-start gap-2 rounded-xl border border-[#e2e5ea] bg-white px-0 sm:px-2 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
               >
                 {userImageUrl ? (
                   <img

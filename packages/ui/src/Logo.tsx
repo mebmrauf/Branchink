@@ -1,13 +1,14 @@
 export interface LogoProps {
   inverted?: boolean;
   subtitle?: string;
+  compactMobile?: boolean;
 }
 
 /**
  * BranchInk brand mark: a geometric fountain pen nib whose breather hole and
  * ink slit fork into a subtle version-control branch.
  */
-export function Logo({ inverted = false, subtitle }: LogoProps) {
+export function Logo({ inverted = false, subtitle, compactMobile = false }: LogoProps) {
   const bg = inverted ? "#0b0f14" : "#f8f9f7";
   const border = inverted ? "#2a3441" : "#d1d5db";
   const nibFill = inverted ? "#f3f4f6" : "#0f766e";
@@ -33,9 +34,11 @@ export function Logo({ inverted = false, subtitle }: LogoProps) {
         <path d="M18 18.8L21.5 15.3" stroke={bg} strokeWidth="1.5" strokeLinecap="round" />
         <circle cx="21.8" cy="15" r="1.7" fill={branchAccent} />
       </svg>
-      <span className="flex flex-col leading-none">
+      <span
+        className={`${compactMobile ? "hidden min-[440px]:flex" : "flex"} flex-col leading-none`}
+      >
         <span
-          className={`text-[15.5px] font-bold tracking-[-0.025em] ${
+          className={`text-[15px] sm:text-[15.5px] font-bold tracking-[-0.025em] ${
             inverted ? "text-[#f3f4f6]" : "text-[#111827] dark:text-[#f3f4f6]"
           }`}
         >
@@ -43,7 +46,7 @@ export function Logo({ inverted = false, subtitle }: LogoProps) {
         </span>
         {subtitle ? (
           <span
-            className={`mt-1 text-[9.5px] font-semibold uppercase tracking-[0.14em] ${
+            className={`hidden sm:block mt-1 text-[9.5px] font-semibold uppercase tracking-[0.14em] ${
               inverted ? "text-[#5eead4]" : "text-[#0f766e] dark:text-[#2dd4bf]"
             }`}
           >
