@@ -37,26 +37,82 @@ function isSafeUrl(url: string): boolean {
   }
 }
 
+function isBadgeImageUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "img.shields.io" ||
+      host === "badgen.net" ||
+      host === "forthebadge.com" ||
+      host === "komarev.com" ||
+      host.includes("readme-typing-svg") ||
+      host.includes("github-readme-stats") ||
+      host.includes("github-readme-streak-stats") ||
+      /\.svg(\?.*)?$/i.test(parsed.pathname + parsed.search)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function renderSafeImgTag(url: string, alt: string, width?: string, height?: string): string {
+  if (!isSafeUrl(url)) return alt;
+  const isBadge = isBadgeImageUrl(url);
+  const wAttr = width && /^\d{1,4}$/.test(width) ? ` width="${width}"` : "";
+  const hAttr = height && /^\d{1,4}$/.test(height) ? ` height="${height}"` : "";
+  const cls = isBadge ? "bk-badge-img" : "bk-img";
+  return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" referrerpolicy="no-referrer"${wAttr}${hAttr} class="${cls}" />`;
+}
+
 function renderInline(raw: string): string {
-  // Escape HTML first so raw tags can never execute.
-  let out = escapeHtml(raw);
+  // Replace safe raw <img ...> tags pasted from GitHub READMEs using strict allowlist tokens
+  // before escaping HTML so attributes can never inject scripts or event handlers.
+  const imgPlaceholders: string[] = [];
+  const withImgTokens = raw.replace(/<img\s+([^>]*?)\s*\/?>/gi, (_m, attrs: string) => {
+    const srcMatch = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+    const altMatch = /\balt\s*=\s*["']([^"']*)["']/i.exec(attrs);
+    const widthMatch = /\bwidth\s*=\s*["']?(\d{1,4})["']?/i.exec(attrs);
+    const heightMatch = /\bheight\s*=\s*["']?(\d{1,4})["']?/i.exec(attrs);
+    if (!srcMatch?.[1] || !isSafeUrl(srcMatch[1])) return "";
+    const token = `@@BKIMG${imgPlaceholders.length}@@`;
+    imgPlaceholders.push(renderSafeImgTag(srcMatch[1], altMatch?.[1] ?? "", widthMatch?.[1], heightMatch?.[1]));
+    return token;
+  });
+
+  // Escape HTML first so raw tags (including inline <svg>/<script>) can never execute.
+  let out = escapeHtml(withImgTokens);
+  // Linked badges/images: [![alt](imgUrl)](linkUrl)
+  out = out.replace(
+    /\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)/g,
+    (_m, alt: string, encImg: string, encLink: string) => {
+      const imgUrl = encImg.replace(/&amp;/g, "&");
+      const linkUrl = encLink.replace(/&amp;/g, "&");
+      const imgHtml = renderSafeImgTag(imgUrl, alt.replace(/&#39;/g, "'"));
+      if (!isSafeUrl(linkUrl)) return imgHtml;
+      return `<a href="${escapeHtml(linkUrl)}" rel="noopener noreferrer nofollow" target="_blank" class="bk-badge-link">${imgHtml}</a>`;
+    }
+  );
   // Inline code: `code`
   out = out.replace(/`([^`]+)`/g, '<code class="bk-inline-code">$1</code>');
   // Bold: **text**
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   // Italic: *text*
   out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-  // Images: ![alt](url). Allow HTTPS/HTTP image URLs only (blocks data:/javascript:).
+  // Images: ![alt](url). Allow HTTPS/HTTP image & external SVG URLs only (isolated inside <img>).
   out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_match, alt: string, encodedUrl: string) => {
     const unescaped = encodedUrl.replace(/&amp;/g, "&");
-    if (!isSafeUrl(unescaped)) return alt;
-    return `<img src="${escapeHtml(unescaped)}" alt="${alt}" loading="lazy" class="bk-img" />`;
+    return renderSafeImgTag(unescaped, alt.replace(/&#39;/g, "'"));
   });
   // Links: [label](url). Only allow safe protocols.
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, encodedUrl: string) => {
     const unescaped = encodedUrl.replace(/&amp;/g, "&");
     if (!isSafeUrl(unescaped)) return label;
     return `<a href="${escapeHtml(unescaped)}" rel="noopener noreferrer nofollow" target="_blank" class="bk-link">${label}</a>`;
+  });
+  // Restore strictly allowlisted <img> HTML.
+  imgPlaceholders.forEach((html, idx) => {
+    out = out.replace(`@@BKIMG${idx}@@`, html);
   });
   return out;
 }

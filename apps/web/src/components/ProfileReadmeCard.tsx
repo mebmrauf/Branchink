@@ -180,7 +180,7 @@ export function ProfileReadmeCard({
               {status?.kind === "error" ? (
                 <span className="text-[#be123c] dark:text-[#fda4af]">{status.text}</span>
               ) : (
-                "Supports headings, bold, links, lists, quotes, code blocks, images, and --- dividers."
+                "Supports headings, bold, links, lists, quotes, code blocks, --- dividers, SVG badges (![badge](https://img.shields.io/...)), linked badges ([![alt](img)](url)), and safe <img> tags."
               )}
             </span>
             <div className="flex items-center gap-2">

@@ -147,6 +147,7 @@ async function hydrateFeedRows(rows: PostFeedRow[]): Promise<LivingPostDTO[]> {
       id: post.id,
       slug: post.slug,
       status: post.status,
+      visibility: post.visibility,
       authorHandle,
       authorName,
       authorImageUrl: authorImageUrl ?? null,
@@ -193,8 +194,13 @@ function parseCursor(cursor?: string): { publishedAt: Date; id: string } | null 
 export async function listLivingPosts(options?: {
   cursor?: string;
   limit?: number;
+  feed?: "all" | "following";
+  viewerUserId?: string;
 }): Promise<{ posts: LivingPostDTO[]; nextCursor: string | null; mode: "neon" | "demo" }> {
   if (!isDatabaseConfigured()) {
+    if (options?.feed === "following") {
+      return { posts: [], nextCursor: null, mode: "demo" };
+    }
     return { posts: DEMO_POSTS, nextCursor: null, mode: "demo" };
   }
 
@@ -203,15 +209,39 @@ export async function listLivingPosts(options?: {
   const parsedCursor = parseCursor(options?.cursor);
   const db = getDb();
 
+  let baseClause = and(eq(posts.status, "published"), eq(posts.visibility, "public"));
+  if (options?.feed === "following") {
+    if (!options.viewerUserId) {
+      return { posts: [], nextCursor: null, mode: "neon" };
+    }
+    const followingRows = await db
+      .select({ followingId: follows.followingId })
+      .from(follows)
+      .where(eq(follows.followerId, options.viewerUserId));
+    const authorIds = Array.from(new Set([options.viewerUserId, ...followingRows.map((r) => r.followingId)]));
+    if (authorIds.length === 0) {
+      return { posts: [], nextCursor: null, mode: "neon" };
+    }
+    baseClause = and(
+      eq(posts.status, "published"),
+      inArray(posts.authorId, authorIds),
+      or(
+        eq(posts.visibility, "public"),
+        eq(posts.visibility, "followers"),
+        and(eq(posts.visibility, "private"), eq(posts.authorId, options.viewerUserId))
+      )
+    );
+  }
+
   const whereClause = parsedCursor
     ? and(
-        eq(posts.status, "published"),
+        baseClause,
         or(
           lt(posts.publishedAt, parsedCursor.publishedAt),
           and(eq(posts.publishedAt, parsedCursor.publishedAt), lt(posts.id, parsedCursor.id))
         )
       )
-    : eq(posts.status, "published");
+    : baseClause;
 
   const rows = await db
     .select({
@@ -260,7 +290,7 @@ export async function listTopTags(limit: number = getAppLimits().homeTopics): Pr
     .from(postTags)
     .innerJoin(tags, eq(postTags.tagId, tags.id))
     .innerJoin(posts, eq(postTags.postId, posts.id))
-    .where(eq(posts.status, "published"))
+    .where(and(eq(posts.status, "published"), eq(posts.visibility, "public")))
     .groupBy(tags.name)
     .orderBy(desc(sql`count(*)`), asc(tags.name))
     .limit(safeLimit);
@@ -283,6 +313,20 @@ export async function getLivingPostBySlug(
     .limit(1);
 
   if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
+
+  const isOwner = Boolean(viewerUserId && viewerUserId === row.post.authorId);
+  if (row.post.visibility === "private" && !isOwner) {
+    return { post: null, mode: "neon" };
+  }
+  if (row.post.visibility === "followers" && !isOwner) {
+    if (!viewerUserId) return { post: null, mode: "neon" };
+    const [followMatch] = await db
+      .select({ followerId: follows.followerId })
+      .from(follows)
+      .where(and(eq(follows.followerId, viewerUserId), eq(follows.followingId, row.post.authorId)))
+      .limit(1);
+    if (!followMatch) return { post: null, mode: "neon" };
+  }
 
   const limits = getAppLimits();
   const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows, viewerBookmarkRows, viewerOutdatedRows] = await Promise.all([
@@ -427,6 +471,7 @@ export async function getLivingPostBySlug(
       id: row.post.id,
       slug: row.post.slug,
       status: row.post.status,
+      visibility: row.post.visibility,
       authorHandle: row.authorHandle,
       authorName: row.authorName,
       editionCount: row.post.editionCount,
@@ -506,7 +551,7 @@ export async function searchLivingPosts(
   const db = getDb();
   const pattern = `%${q}%`;
 
-  const conditions = [eq(posts.status, "published")];
+  const conditions = [eq(posts.status, "published"), eq(posts.visibility, "public")];
   if (t) {
     conditions.push(
       sql`EXISTS (
@@ -600,7 +645,31 @@ export async function getAuthorProfile(
   const [userRow] = await db.select().from(users).where(eq(users.handle, normalized)).limit(1);
   if (!userRow) return { profile: null, posts: [], mode: "neon" };
 
-  const [postRows, [agg], [coauthCount], [followerAgg], [followingAgg], viewerFollowRows] = await Promise.all([
+  const isSelf = Boolean(viewerUserId && viewerUserId === userRow.id);
+  const viewerFollowRows =
+    viewerUserId && !isSelf
+      ? await db
+          .select()
+          .from(follows)
+          .where(and(eq(follows.followerId, viewerUserId), eq(follows.followingId, userRow.id)))
+          .limit(1)
+      : [];
+  const isFollower = viewerFollowRows.length > 0;
+  const profilePostFilter = isSelf
+    ? and(eq(posts.authorId, userRow.id), eq(posts.status, "published"))
+    : isFollower
+    ? and(
+        eq(posts.authorId, userRow.id),
+        eq(posts.status, "published"),
+        or(eq(posts.visibility, "public"), eq(posts.visibility, "followers"))
+      )
+    : and(
+        eq(posts.authorId, userRow.id),
+        eq(posts.status, "published"),
+        eq(posts.visibility, "public")
+      );
+
+  const [postRows, [agg], [coauthCount], [followerAgg], [followingAgg]] = await Promise.all([
     db
       .select({
         post: posts,
@@ -610,7 +679,7 @@ export async function getAuthorProfile(
       })
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
-      .where(and(eq(posts.authorId, userRow.id), eq(posts.status, "published")))
+      .where(profilePostFilter)
       .orderBy(desc(posts.publishedAt), desc(posts.id))
       .limit(limits.homePosts),
     db
@@ -620,7 +689,7 @@ export async function getAuthorProfile(
         forkTotal: sql<number>`count(*) filter (where ${posts.forkedFromPostId} is not null)::int`,
       })
       .from(posts)
-      .where(and(eq(posts.authorId, userRow.id), eq(posts.status, "published"))),
+      .where(profilePostFilter),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(postCoauthors)
@@ -633,13 +702,6 @@ export async function getAuthorProfile(
       .select({ count: sql<number>`count(*)::int` })
       .from(follows)
       .where(eq(follows.followerId, userRow.id)),
-    viewerUserId && viewerUserId !== userRow.id
-      ? db
-          .select()
-          .from(follows)
-          .where(and(eq(follows.followerId, viewerUserId), eq(follows.followingId, userRow.id)))
-          .limit(1)
-      : Promise.resolve([]),
   ]);
 
   const authoredPosts = await hydrateFeedRows(postRows);
@@ -682,9 +744,57 @@ export async function listBookmarkedPostsForUser(userId: string): Promise<Living
     .from(bookmarks)
     .innerJoin(posts, eq(bookmarks.postId, posts.id))
     .innerJoin(users, eq(posts.authorId, users.id))
-    .where(and(eq(bookmarks.userId, userId), eq(posts.status, "published")))
+    .where(
+      and(
+        eq(bookmarks.userId, userId),
+        eq(posts.status, "published"),
+        or(
+          eq(posts.visibility, "public"),
+          eq(posts.authorId, userId),
+          and(
+            eq(posts.visibility, "followers"),
+            sql`EXISTS (SELECT 1 FROM ${follows} f WHERE f.follower_id = ${userId} AND f.following_id = ${posts.authorId})`
+          )
+        )
+      )
+    )
     .orderBy(desc(bookmarks.createdAt))
     .limit(getAppLimits().bookmarksLimit);
 
   return hydrateFeedRows(rows);
+}
+
+export async function listActiveAuthors(limit = 5): Promise<
+  Array<{
+    handle: string;
+    name: string;
+    imageUrl: string | null;
+    postCount: number;
+  }>
+> {
+  if (!isDatabaseConfigured()) {
+    const seen = new Map<string, { handle: string; name: string; imageUrl: string | null; postCount: number }>();
+    for (const p of DEMO_POSTS) {
+      const existing = seen.get(p.authorHandle);
+      if (existing) existing.postCount++;
+      else seen.set(p.authorHandle, { handle: p.authorHandle, name: p.authorName, imageUrl: null, postCount: 1 });
+    }
+    return Array.from(seen.values()).slice(0, limit);
+  }
+  const db = getDb();
+  const rows = await db
+    .select({
+      handle: users.handle,
+      name: users.name,
+      imageUrl: users.imageKey,
+      postCount: sql<number>`count(${posts.id})::int`,
+    })
+    .from(users)
+    .innerJoin(posts, and(eq(posts.authorId, users.id), eq(posts.status, "published"), eq(posts.visibility, "public")))
+    .where(eq(users.status, "active"))
+    .groupBy(users.id, users.handle, users.name, users.imageKey)
+    .orderBy(desc(sql`count(${posts.id})`), asc(users.handle))
+    .limit(Math.max(1, Math.min(limit, 10)));
+
+  return rows;
 }

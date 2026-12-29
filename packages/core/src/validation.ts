@@ -44,10 +44,13 @@ export const resetPasswordSchema = z.object({
   ...botGuardSchema,
 });
 
+export const postVisibilitySchema = z.enum(["public", "followers", "private"]);
+
 export const createPostSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters.").max(140),
   summary: z.string().trim().min(10, "Add a concise summary (at least 10 characters).").max(280),
   contentMd: z.string().trim().min(30, "Write at least 30 characters before publishing.").max(100_000),
+  visibility: postVisibilitySchema.default("public"),
   tags: z.array(z.string().trim().toLowerCase().min(1).max(28)).max(5).default([]),
   freshnessStack: z.array(z.string().trim().min(1).max(40)).max(6).default([]),
   writingSessions: z.number().int().min(1).max(500).default(1),
@@ -61,6 +64,7 @@ export const newEditionSchema = z.object({
   contentMd: z.string().trim().min(30).max(100_000),
   changeNote: z.string().trim().min(5, "Explain what changed and why.").max(240),
   isMistakeCorrection: z.boolean().default(false),
+  visibility: postVisibilitySchema.optional(),
 });
 
 export const patchTypeSchema = z.enum(["correction", "update", "addition", "source", "counterpoint"]);

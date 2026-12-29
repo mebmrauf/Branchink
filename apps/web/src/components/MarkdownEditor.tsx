@@ -11,6 +11,7 @@ export function MarkdownEditor() {
   const [summary, setSummary] = useState("");
   const [tags, setTags] = useState("");
   const [freshness, setFreshness] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
   const [contentMd, setContentMd] = useState(
     `# Start with the honest problem\n\nExplain what broke, what you tried first, and what finally clicked.\n\n## Key Takeaway\n\n- Keep tutorials versioned.\n- Welcome community patches instead of burying fixes in comments.`
   );
@@ -92,6 +93,7 @@ export function MarkdownEditor() {
         title,
         summary,
         contentMd,
+        visibility,
         tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
         freshnessStack: freshness.split(",").map((t) => t.trim()).filter(Boolean),
         writingSessions: 1,
@@ -121,6 +123,17 @@ export function MarkdownEditor() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="post-visibility">Post visibility</label>
+          <select
+            id="post-visibility"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value as "public" | "followers" | "private")}
+            className="min-h-[36px] rounded-xl border border-[#e2e5ea] bg-white px-2.5 text-xs font-semibold text-[#111827] focus:border-[#0f766e] focus:outline-none sm:min-h-[32px] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6]"
+          >
+            <option value="public">Public</option>
+            <option value="followers">Followers only</option>
+            <option value="private">Private</option>
+          </select>
           <label className="inline-flex min-h-[36px] cursor-pointer items-center rounded-lg border border-[#d6d1c7] bg-white px-3 py-1.5 text-xs font-medium text-[#14181c] transition-colors hover:bg-[#efece6] sm:min-h-[32px] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#e7e5e0] dark:hover:bg-[#1f2933]">
             Upload image
             <input

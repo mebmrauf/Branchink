@@ -13,10 +13,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { post } = await getLivingPostBySlug(slug);
+  const session = await getCurrentWebSession();
+  const { post } = await getLivingPostBySlug(slug, session?.sub);
   if (!post) return { title: "Post not found" };
   const latest = post.revisions.at(-1);
   if (!latest) return { title: "Post not found" };
+  const isPrivateOrFollowers = post.visibility && post.visibility !== "public";
 
   const baseUrl = getPublicAppUrl();
   const canonicalUrl = baseUrl ? `${baseUrl}/posts/${post.slug}` : `/posts/${post.slug}`;
@@ -27,6 +29,7 @@ export async function generateMetadata({
     keywords: post.tags,
     authors: [{ name: post.authorName }],
     alternates: { canonical: canonicalUrl },
+    ...(isPrivateOrFollowers ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       type: "article",
       title: latest.title,

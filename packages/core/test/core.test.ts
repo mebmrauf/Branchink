@@ -66,6 +66,18 @@ describe("markdown XSS safety", () => {
     assert.equal(blocks[1]?.id, "b-2");
     assert.equal(blocks[2]?.id, "b-3");
   });
+
+  it("renders GitHub-style linked SVG badges and sanitizes raw img tags", () => {
+    const html = renderSafeMarkdownHtml(
+      '[![GH](https://img.shields.io/badge/GitHub-Profile-0f766e?style=flat)](https://github.com/mebmrauf)\n\n<img src="https://img.shields.io/badge/TS-5.x-3178c6" alt="TS" width="80" onerror="alert(1)" />\n\n<svg><script>alert(1)</script></svg>'
+    );
+    assert.ok(html.includes('class="bk-badge-link"'));
+    assert.ok(html.includes('class="bk-badge-img"'));
+    assert.ok(html.includes('width="80"'));
+    assert.ok(!html.includes("onerror="));
+    assert.ok(html.includes("&lt;svg&gt;"));
+    assert.ok(!html.includes("<script>alert(1)</script>"));
+  });
 });
 
 describe("diff engine", () => {

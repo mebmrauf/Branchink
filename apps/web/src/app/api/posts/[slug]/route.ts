@@ -11,12 +11,16 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const result = await getLivingPostBySlug(slug);
+  const session = await getCurrentWebSession();
+  const result = await getLivingPostBySlug(slug, session?.sub);
   if (!result.post) {
     return NextResponse.json({ error: "Post not found." }, { status: 404 });
   }
+  const isPublic = !result.post.visibility || result.post.visibility === "public";
   return NextResponse.json(result, {
-    headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    headers: {
+      "Cache-Control": isPublic ? "public, s-maxage=60, stale-while-revalidate=300" : "private, no-store",
+    },
   });
 }
 
@@ -86,6 +90,7 @@ export async function PATCH(
       .set({
         currentRevisionId: revisionId,
         editionCount: nextEdition,
+        ...(parsed.data.visibility ? { visibility: parsed.data.visibility } : {}),
         lastVerifiedAt: new Date(),
         updatedAt: new Date(),
       })

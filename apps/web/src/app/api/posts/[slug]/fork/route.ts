@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { randomTokenHex, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
-import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
+import { follows, getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
 import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
@@ -27,6 +27,19 @@ export async function POST(
   const [source] = await db.select().from(posts).where(eq(posts.slug, slug)).limit(1);
   if (!source || !source.currentRevisionId) {
     return NextResponse.json({ error: "Source post not found." }, { status: 404 });
+  }
+  if (source.visibility === "private" && source.authorId !== session.sub) {
+    return NextResponse.json({ error: "Private posts cannot be forked." }, { status: 403 });
+  }
+  if (source.visibility === "followers" && source.authorId !== session.sub) {
+    const [followMatch] = await db
+      .select({ followerId: follows.followerId })
+      .from(follows)
+      .where(and(eq(follows.followerId, session.sub), eq(follows.followingId, source.authorId)))
+      .limit(1);
+    if (!followMatch) {
+      return NextResponse.json({ error: "Follow the author to fork this post." }, { status: 403 });
+    }
   }
 
   const [sourceRev] = await db

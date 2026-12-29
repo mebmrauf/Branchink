@@ -1,6 +1,7 @@
 export type PatchType = "correction" | "update" | "addition" | "source" | "counterpoint";
 export type PatchStatus = "open" | "accepted" | "rejected" | "superseded" | "withdrawn";
 export type PostStatus = "draft" | "published" | "archived" | "removed";
+export type PostVisibility = "public" | "followers" | "private";
 export type ReplyType = "general" | "question" | "experience" | "counterpoint";
 
 export interface CommentDTO {
@@ -90,6 +91,7 @@ export interface LivingPostDTO {
   id: string;
   slug: string;
   status: PostStatus;
+  visibility?: PostVisibility;
   authorHandle: string;
   authorName: string;
   authorImageUrl?: string | null;
