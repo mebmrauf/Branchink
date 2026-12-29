@@ -10,7 +10,7 @@
 
 export interface MarkdownBlock {
   id: string;
-  type: "heading" | "paragraph" | "code" | "quote" | "list";
+  type: "heading" | "paragraph" | "code" | "quote" | "list" | "hr";
   level?: number;
   language?: string;
   raw: string;
@@ -97,6 +97,17 @@ export function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       continue;
     }
 
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+      pushBlock({
+        type: "hr",
+        raw: line.trim(),
+        html: '<hr class="bk-hr" />',
+      });
+      i++;
+      continue;
+    }
+
     // Headings
     const headingMatch = /^(#{1,3})\s+(.+)$/.exec(line);
     if (headingMatch) {
@@ -151,7 +162,8 @@ export function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
       !(lines[i] ?? "").trim().startsWith("```") &&
       !/^#{1,3}\s+/.test(lines[i] ?? "") &&
       !(lines[i] ?? "").trim().startsWith("> ") &&
-      !/^[-*]\s+/.test((lines[i] ?? "").trim())
+      !/^[-*]\s+/.test((lines[i] ?? "").trim()) &&
+      !/^(-{3,}|\*{3,})$/.test((lines[i] ?? "").trim())
     ) {
       paraLines.push((lines[i] ?? "").trim());
       i++;

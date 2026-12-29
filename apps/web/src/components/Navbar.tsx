@@ -9,10 +9,12 @@ import { ThemeToggle } from "./ThemeToggle";
 export function Navbar({
   userEmail,
   userHandle,
+  userImageUrl = null,
   unreadCount = 0,
 }: {
   userEmail: string | null;
   userHandle: string | null;
+  userImageUrl?: string | null;
   unreadCount?: number;
 }) {
   const router = useRouter();
@@ -111,12 +113,21 @@ export function Navbar({
               <Link
                 href={`/u/${handle}`}
                 title={`View profile @${handle}`}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-2.5 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-2 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e6f4f1] text-[10px] font-bold text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
-                  {handle.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="hidden sm:inline max-w-[100px] truncate">@{handle}</span>
+                {userImageUrl ? (
+                  <img
+                    src={userImageUrl}
+                    alt={`@${handle}`}
+                    referrerPolicy="no-referrer"
+                    className="h-6 w-6 rounded-full object-cover ring-1 ring-[#e5e7eb] dark:ring-[#2a3441]"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e6f4f1] text-[10px] font-bold text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
+                    {handle.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span className="hidden sm:inline max-w-[100px] truncate pr-0.5">@{handle}</span>
               </Link>
               <button
                 type="button"

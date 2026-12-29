@@ -111,6 +111,7 @@ export interface SessionPayload {
   email: string;
   handle?: string;
   emailVerified?: boolean;
+  imageUrl?: string | null;
   exp: number;
 }
 

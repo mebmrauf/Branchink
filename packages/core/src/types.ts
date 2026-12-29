@@ -33,6 +33,8 @@ export interface AuthorProfileDTO {
   name: string;
   bio: string;
   imageUrl: string | null;
+  readmeMd: string;
+  readmeHtml: string;
   createdAt: string;
   viewerIsFollowing?: boolean;
   stats: {
@@ -90,6 +92,7 @@ export interface LivingPostDTO {
   status: PostStatus;
   authorHandle: string;
   authorName: string;
+  authorImageUrl?: string | null;
   editionCount: number;
   currentRevisionId: string;
   tags: string[];
