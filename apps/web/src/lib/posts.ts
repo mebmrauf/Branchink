@@ -217,7 +217,8 @@ export async function listLivingPosts(options?: {
     const followingRows = await db
       .select({ followingId: follows.followingId })
       .from(follows)
-      .where(eq(follows.followerId, options.viewerUserId));
+      .where(eq(follows.followerId, options.viewerUserId))
+      .limit(500);
     const authorIds = Array.from(new Set([options.viewerUserId, ...followingRows.map((r) => r.followingId)]));
     if (authorIds.length === 0) {
       return { posts: [], nextCursor: null, mode: "neon" };
@@ -335,7 +336,8 @@ export async function getLivingPostBySlug(
       .from(postRevisions)
       .innerJoin(users, eq(postRevisions.authorId, users.id))
       .where(eq(postRevisions.postId, row.post.id))
-      .orderBy(postRevisions.editionNumber),
+      .orderBy(postRevisions.editionNumber)
+      .limit(50),
     db
       .select({ patch: patches, authorHandle: users.handle, authorName: users.name })
       .from(patches)
@@ -347,12 +349,14 @@ export async function getLivingPostBySlug(
       .select({ handle: users.handle, name: users.name })
       .from(postCoauthors)
       .innerJoin(users, eq(postCoauthors.userId, users.id))
-      .where(eq(postCoauthors.postId, row.post.id)),
+      .where(eq(postCoauthors.postId, row.post.id))
+      .limit(20),
     db
       .select({ name: tags.name })
       .from(postTags)
       .innerJoin(tags, eq(postTags.tagId, tags.id))
-      .where(eq(postTags.postId, row.post.id)),
+      .where(eq(postTags.postId, row.post.id))
+      .limit(10),
     db
       .select({
         slug: posts.slug,

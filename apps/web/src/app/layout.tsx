@@ -109,27 +109,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <footer className="mt-16 border-t border-[#e5e7eb] bg-white/80 py-10 dark:border-[#222c38] dark:bg-[#0d1218]">
-          <div className="bk-container flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-bold tracking-tight text-[#111827] dark:text-[#f3f4f6]">
-                BranchInk
-              </p>
-              <p className="mt-1 text-xs text-[#6b7280] dark:text-[#94a3b8]">
-                Living, forkable posts that stay accurate as knowledge grows. © {new Date().getUTCFullYear()}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#4b5563] dark:text-[#94a3b8]">
-              <a href="/" className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">Explore</a>
-              <a href="/search" className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">Topics</a>
-              <a href="/write" className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">Write</a>
-              <a href="/feed.xml" className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">RSS</a>
-              <a href="/llms.txt" className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">llms.txt</a>
+        <footer className="mt-16 border-t border-[#e5e7eb] py-6 dark:border-[#222c38]">
+          <div className="bk-container flex flex-col items-center justify-between gap-2 text-xs text-[#6b7280] sm:flex-row dark:text-[#94a3b8]">
+            <p>© {new Date().getUTCFullYear()} BranchInk</p>
+            <div className="flex items-center gap-5 font-medium">
+              <a href="/feed.xml" className="transition-colors hover:text-[#0f766e] dark:hover:text-[#2dd4bf]">RSS</a>
               <a
                 href="https://github.com/mebmrauf/Branchink"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[#0f766e] dark:hover:text-[#2dd4bf]"
+                className="transition-colors hover:text-[#0f766e] dark:hover:text-[#2dd4bf]"
               >
                 GitHub
               </a>

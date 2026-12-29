@@ -99,53 +99,67 @@ export default async function AdminDashboardPage({
     <div className="min-h-screen">
       <AdminHeader email={session.email} publicSiteUrl={publicSiteUrl} />
 
-      <main className="bk-container space-y-6 py-[clamp(1.75rem,3vw,2.75rem)] sm:space-y-8">
+      <main className="bk-container space-y-6 py-[clamp(1.75rem,3vw,2.75rem)] sm:space-y-7">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#f7f5f0]">
-            Moderation &amp; Security Overview
+          <h1 className="bk-heading text-2xl sm:text-3xl font-bold text-[#f3f4f6]">
+            Dashboard
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-[#9aa4ae]">
-            Review reported content, monitor activity, and inspect audit history.
+          <p className="mt-1 text-sm text-[#94a3b8]">
+            Manage reports, users, activity logs, and queued emails.
           </p>
         </div>
 
         {!dbReady ? (
-          <div className="rounded-lg border border-[#78350f] bg-[#271709] px-4 py-3 text-xs leading-relaxed text-[#fde68a]">
-            Database connection is currently unavailable. Live metrics and audit logs will resume automatically once connected.
+          <div className="rounded-xl border border-[#92400e] bg-[#451a03]/40 px-4 py-3 text-xs leading-relaxed text-[#fcd34d]">
+            Database connection is temporarily unavailable.
           </div>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
           {[
             { label: "Users", value: stats.users },
-            { label: "Living Posts", value: stats.posts },
-            { label: "Patches", value: stats.openPatches },
+            { label: "Posts", value: stats.posts },
+            { label: "Edits", value: stats.openPatches },
             { label: "Reports", value: stats.openReports },
           ].map((card) => (
-            <div key={card.label} className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9aa4ae]">{card.label}</p>
-              <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-[#f7f5f0] tabular-nums">{card.value}</p>
+            <div
+              key={card.label}
+              className="rounded-2xl border border-[#222c38] bg-[#121820] p-5"
+            >
+              <p className="text-xs font-medium text-[#94a3b8]">{card.label}</p>
+              <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-[#f3f4f6] tabular-nums">
+                {card.value}
+              </p>
             </div>
           ))}
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
-          <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-            <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Moderation Queue</h2>
+          <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#f3f4f6]">Moderation Queue</h2>
+              <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
+                Latest {limits.adminReportRows}
+              </span>
+            </div>
             {openReportRows.length === 0 ? (
-              <p className="text-xs text-[#7c8794]">No reports in queue.</p>
+              <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
+                No reports right now.
+              </p>
             ) : (
               <ul className="space-y-2.5 text-xs">
                 {openReportRows.map((rep) => (
-                  <li key={rep.id} className="rounded-lg border border-[#252e38] bg-[#101418] p-3">
-                    <div className="flex flex-wrap justify-between gap-2 font-medium text-[#e7e5e0]">
+                  <li key={rep.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
+                    <div className="flex flex-wrap justify-between gap-2 font-semibold text-[#f3f4f6]">
                       <span className="truncate">{rep.targetType}: {rep.targetId}</span>
-                      <span className="text-[#fbbf24]">{rep.status}</span>
+                      <span className="rounded-full border border-[#92400e] bg-[#451a03]/50 px-2 py-0.5 text-[10px] uppercase text-[#fcd34d]">
+                        {rep.status}
+                      </span>
                     </div>
-                    <p className="mt-1 text-[#9aa4ae]">{rep.reason}</p>
+                    <p className="mt-1.5 text-[#94a3b8]">{rep.reason}</p>
                     {rep.status === "open" ? (
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        <ModerationActionButton action="resolve_report" targetId={rep.id} label="Mark actioned" tone="pine" />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <ModerationActionButton action="resolve_report" targetId={rep.id} label="Actioned" tone="pine" />
                         <ModerationActionButton action="dismiss_report" targetId={rep.id} label="Dismiss" />
                         {rep.targetType === "post" ? (
                           <ModerationActionButton action="remove_post" targetId={rep.targetId} label="Remove post" tone="danger" />
@@ -158,21 +172,28 @@ export default async function AdminDashboardPage({
             )}
           </section>
 
-          <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-            <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Immutable Audit Log</h2>
+          <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#f3f4f6]">Activity Log</h2>
+              <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
+                Latest {limits.adminAuditRows}
+              </span>
+            </div>
             {recentAudits.length === 0 ? (
-              <p className="text-xs text-[#7c8794]">
-                No audit events recorded yet.
+              <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
+                No moderation actions yet.
               </p>
             ) : (
               <ul className="space-y-2.5 text-xs">
                 {recentAudits.map((log) => (
-                  <li key={log.id} className="rounded-lg border border-[#252e38] bg-[#101418] p-3">
-                    <div className="flex flex-wrap justify-between gap-1 font-mono text-[#2dd4bf]">
+                  <li key={log.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
+                    <div className="flex flex-wrap justify-between gap-1 font-mono text-[11px] text-[#5eead4]">
                       <span>{log.action}</span>
-                      <span className="text-[#7c8794] tabular-nums">{new Date(log.createdAt).toLocaleString()}</span>
+                      <span className="text-[#64748b] tabular-nums">
+                        {new Date(log.createdAt).toLocaleString()}
+                      </span>
                     </div>
-                    <p className="mt-1 text-[#9aa4ae]">
+                    <p className="mt-1.5 text-[#94a3b8]">
                       {log.actorEmail}: {log.reason}
                     </p>
                   </li>
@@ -182,65 +203,74 @@ export default async function AdminDashboardPage({
           </section>
         </div>
 
-        <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-sm font-semibold text-[#f7f5f0]">User Management</h2>
+        <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-[#f3f4f6]">Users</h2>
+              <p className="mt-0.5 text-[11px] text-[#64748b]">
+                Showing up to {limits.adminUserRows} matching accounts.
+              </p>
+            </div>
             <form action="/" method="GET" className="flex items-center gap-2">
               <input
                 type="search"
                 name="q"
                 defaultValue={query}
-                placeholder="Search name, @handle, or email"
-                className="min-w-0 flex-1 rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs text-[#e7e5e0] placeholder:text-[#7c8794] focus:border-[#14b8a6] focus:outline-none sm:w-64"
+                placeholder="Search name, @handle, email"
+                className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#2a3441] bg-[#0b0f14] px-3 text-xs text-[#f3f4f6] placeholder:text-[#64748b] focus:border-[#2dd4bf] focus:outline-none sm:w-64"
               />
               <button
                 type="submit"
-                className="rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-1.5 text-xs font-medium text-[#e7e5e0] hover:bg-[#1d252e]"
+                className="min-h-[38px] cursor-pointer rounded-xl border border-[#2a3441] bg-[#161e27] px-3.5 text-xs font-semibold text-[#f3f4f6] transition-colors hover:bg-[#1e2936]"
               >
                 Search
               </button>
             </form>
           </div>
           {userRows.length === 0 ? (
-            <p className="text-xs text-[#7c8794]">No matching users found.</p>
+            <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
+              No matching users found.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-xs">
-                <thead className="border-b border-[#252e38] text-[11px] uppercase tracking-[0.08em] text-[#7c8794]">
+                <thead className="border-b border-[#222c38] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
                   <tr>
-                    <th className="py-2 pr-3 font-medium">User</th>
-                    <th className="py-2 pr-3 font-medium">Email</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    <th className="py-2 text-right font-medium">Actions</th>
+                    <th className="py-2.5 pr-3">User</th>
+                    <th className="py-2.5 pr-3">Email</th>
+                    <th className="py-2.5 pr-3">Status</th>
+                    <th className="py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#252e38]">
+                <tbody className="divide-y divide-[#1e2733]">
                   {userRows.map((user) => (
                     <tr key={user.id}>
-                      <td className="py-2.5 pr-3">
-                        <div className="font-medium text-[#e7e5e0]">{user.name}</div>
-                        <div className="font-mono text-[11px] text-[#7c8794]">@{user.handle}</div>
+                      <td className="py-3 pr-3">
+                        <div className="font-semibold text-[#f3f4f6]">{user.name}</div>
+                        <div className="font-mono text-[11px] text-[#64748b]">@{user.handle}</div>
                       </td>
-                      <td className="py-2.5 pr-3 text-[#c5ccd4]">
+                      <td className="py-3 pr-3 text-[#cbd5e1]">
                         {user.email}
                         {user.emailVerified ? (
-                          <span className="ml-1.5 text-[10px] text-[#2dd4bf]">verified</span>
+                          <span className="ml-2 rounded-full bg-[#042f2e] px-2 py-0.5 text-[10px] font-semibold text-[#5eead4]">
+                            verified
+                          </span>
                         ) : null}
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="py-3 pr-3">
                         <span
-                          className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] ${
                             user.status === "banned"
-                              ? "border-[#7f1d1d] bg-[#2a1216] text-[#fecdd3]"
+                              ? "border-[#9f1239] bg-[#4c0519]/50 text-[#fda4af]"
                               : user.status === "suspended"
-                              ? "border-[#78350f] bg-[#271709] text-[#fde68a]"
-                              : "border-[#134e4a] bg-[#0f2927] text-[#99f6e4]"
+                              ? "border-[#92400e] bg-[#451a03]/50 text-[#fcd34d]"
+                              : "border-[#115e59] bg-[#042f2e]/70 text-[#5eead4]"
                           }`}
                         >
                           {user.status}
                         </span>
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-3 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
                           {user.status === "active" ? (
                             <>
@@ -265,25 +295,6 @@ export default async function AdminDashboardPage({
           failedEmails={outboxStats.failed}
           sentEmails={outboxStats.sent}
         />
-
-        <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
-          <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">System Safeguards</h2>
-          <div className="grid grid-cols-1 gap-2.5 text-xs text-[#c5ccd4] sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              "Dedicated admin deployment",
-              "Strict isolated sessions",
-              "Independent signing keys",
-              "Constant-time verification",
-              "Search indexing disabled",
-              "Access gate enabled for prod",
-            ].map((item) => (
-              <div key={item} className="flex items-center gap-2 rounded-lg border border-[#252e38] bg-[#101418] px-3 py-2.5">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#14b8a6]" />
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
     </div>
   );

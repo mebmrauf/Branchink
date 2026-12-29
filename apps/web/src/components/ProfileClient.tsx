@@ -67,14 +67,6 @@ export function ProfileClient({
             );
           })}
         </div>
-
-        {canEdit && tab !== "settings" ? (
-          <div className="pb-2">
-            <Button variant="secondary" size="sm" onClick={() => setTab("settings")}>
-              Edit profile
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {tab === "posts" ? (
