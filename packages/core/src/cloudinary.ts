@@ -95,3 +95,82 @@ export function isValidCloudinaryImageUrl(url: string, cloudName?: string): bool
     return false;
   }
 }
+
+/**
+ * Extracts a Cloudinary `public_id` ONLY if the URL belongs to the configured
+ * cloud name and stays inside the allowed folder (prevents deleting unrelated assets).
+ */
+export function extractCloudinaryPublicId(
+  url: string,
+  cloudName: string,
+  allowedFolder = CLOUDINARY_DEFAULT_FOLDER
+): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return null;
+    const prefix = `/${cloudName}/image/upload/`;
+    if (!parsed.pathname.startsWith(prefix)) return null;
+
+    let remainder = parsed.pathname.slice(prefix.length);
+    // Strip optional version segment such as `v1700000000/`.
+    remainder = remainder.replace(/^v\d+\//, "");
+    // Strip file extension.
+    const publicId = remainder.replace(/\.[a-z0-9]+$/i, "");
+
+    if (!publicId.startsWith(`${allowedFolder}/`)) return null;
+    if (publicId.includes("..")) return null;
+    return publicId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deletes an image from Cloudinary using a Web Crypto SHA-1 signed destroy request.
+ * Always call this ONLY after the database has been updated to the replacement URL.
+ */
+export async function destroyCloudinaryImage(
+  config: CloudinaryConfig,
+  publicId: string,
+  nowSeconds = Math.floor(Date.now() / 1000)
+): Promise<{ ok: boolean; result?: string; error?: string }> {
+  const folder = config.folder || CLOUDINARY_DEFAULT_FOLDER;
+  if (!publicId.startsWith(`${folder}/`) || publicId.includes("..")) {
+    return { ok: false, error: "Refusing to delete asset outside configured folder." };
+  }
+
+  const signature = await signCloudinaryParams(
+    {
+      public_id: publicId,
+      timestamp: nowSeconds,
+    },
+    config.apiSecret
+  );
+
+  try {
+    const body = new URLSearchParams({
+      public_id: publicId,
+      api_key: config.apiKey,
+      timestamp: String(nowSeconds),
+      signature,
+    });
+
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/destroy`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        signal: AbortSignal.timeout(10_000),
+        body,
+      }
+    );
+
+    if (!res.ok) {
+      return { ok: false, error: `Cloudinary destroy failed with HTTP ${res.status}.` };
+    }
+    const data = (await res.json()) as { result?: string };
+    return { ok: data.result === "ok" || data.result === "not found", result: data.result };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Destroy request failed." };
+  }
+}

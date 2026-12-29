@@ -66,7 +66,7 @@ export function ProfileEditor({
     }
 
     setImageUrl(uploadData.secure_url);
-    setStatus("Avatar uploaded to branchink folder. Save profile to apply.");
+    setStatus("New avatar ready. Click Save profile to apply and remove the previous image.");
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -78,13 +78,17 @@ export function ProfileEditor({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, bio, imageKey: imageUrl }),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = (await res.json()) as { error?: string; deletedPreviousImage?: boolean };
     setBusy(false);
     if (!res.ok) {
       setStatus(data.error ?? "Could not update profile.");
       return;
     }
-    setStatus("Profile saved.");
+    setStatus(
+      data.deletedPreviousImage
+        ? "Profile saved and previous image deleted from Cloudinary."
+        : "Profile saved."
+    );
     router.refresh();
   }
 
