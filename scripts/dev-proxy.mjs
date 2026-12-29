@@ -9,22 +9,38 @@
  * In Cloudflare production, no proxy is needed: each subdomain points
  * directly to its own isolated Worker deployment.
  */
+import { existsSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import { resolve } from "node:path";
 import { spawn } from "node:child_process";
+
+const rootEnvPath = resolve(import.meta.dirname, "../.env");
+if (existsSync(rootEnvPath)) {
+  process.loadEnvFile(rootEnvPath);
+}
 
 const PROXY_PORT = 3000;
 const WEB_PORT = 3001;
 const ADMIN_PORT = 3002;
 
+// Isolate admin-only secrets so apps/web never receives them even in local dev.
+const webEnv = { ...process.env, PORT: String(WEB_PORT) };
+delete webEnv.ADMIN_EMAIL;
+delete webEnv.ADMIN_PASSWORD;
+delete webEnv.ADMIN_SESSION_SECRET;
+delete webEnv.ADMIN_DATABASE_URL;
+
+const adminEnv = { ...process.env, PORT: String(ADMIN_PORT) };
+
 const children = [
   spawn("npm", ["run", "dev", "--workspace=@branchink/web", "--", "-p", String(WEB_PORT)], {
     stdio: "inherit",
-    env: { ...process.env, PORT: String(WEB_PORT) },
+    env: webEnv,
   }),
   spawn("npm", ["run", "dev", "--workspace=@branchink/admin", "--", "-p", String(ADMIN_PORT)], {
     stdio: "inherit",
-    env: { ...process.env, PORT: String(ADMIN_PORT) },
+    env: adminEnv,
   }),
 ];
 
