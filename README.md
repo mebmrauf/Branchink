@@ -9,6 +9,18 @@
 
 ---
 
+## Screenshots
+
+| Hero & Interactive Diff Preview | Living Post Editions & Co-authors |
+| :---: | :---: |
+| ![BranchInk Hero](assets/screenshots/hero.png) | ![BranchInk Editions](assets/screenshots/post-editions.png) |
+
+| Explore, Search & Bounded Topics | Profile & Full-Width README.md |
+| :---: | :---: |
+| ![BranchInk Search](assets/screenshots/explore-search.png) | ![BranchInk Profile README](assets/screenshots/profile-readme.png) |
+
+---
+
 ## Highlights
 
 - **Immutable Editions & Visual Diffs:** Update a post with a short changelog note (`v1`, `v2`, ...) while keeping every earlier Edition readable. Highlight factual fixes with mistake-correction badges and compare any two versions right in the browser.
