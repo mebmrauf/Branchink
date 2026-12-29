@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import {
   constantTimeEqual,
@@ -56,7 +56,11 @@ export async function createWebSessionCookie(
     try {
       const ua = request?.headers.get("user-agent") ?? null;
       const ip = request?.headers.get("cf-connecting-ip") ?? "unknown";
-      const device = parseDeviceFromUserAgent(ua);
+      const device = parseDeviceFromUserAgent(ua, {
+        model: request?.headers.get("sec-ch-ua-model"),
+        platform: request?.headers.get("sec-ch-ua-platform"),
+        platformVersion: request?.headers.get("sec-ch-ua-platform-version"),
+      });
       const ipHash = (await sha256Hex(ip)).slice(0, 16);
       const db = getDb();
       await db.insert(userSessions).values({
@@ -126,6 +130,7 @@ export async function getCurrentWebSession(): Promise<SessionPayload | null> {
         const [sess] = await db
           .select({
             id: userSessions.id,
+            deviceLabel: userSessions.deviceLabel,
             revokedAt: userSessions.revokedAt,
             expiresAt: userSessions.expiresAt,
             lastSeenAt: userSessions.lastSeenAt,
@@ -145,10 +150,28 @@ export async function getCurrentWebSession(): Promise<SessionPayload | null> {
           return null;
         }
 
-        if (Date.now() - sess.lastSeenAt.getTime() > LAST_SEEN_THROTTLE_MS) {
+        const hdrs = await headers();
+        const richerDevice = parseDeviceFromUserAgent(hdrs.get("user-agent"), {
+          model: hdrs.get("sec-ch-ua-model"),
+          platform: hdrs.get("sec-ch-ua-platform"),
+          platformVersion: hdrs.get("sec-ch-ua-platform-version"),
+        });
+        const shouldUpgradeLabel =
+          Boolean(hdrs.get("sec-ch-ua-model")) && richerDevice.deviceLabel !== sess.deviceLabel;
+
+        if (shouldUpgradeLabel || Date.now() - sess.lastSeenAt.getTime() > LAST_SEEN_THROTTLE_MS) {
           await db
             .update(userSessions)
-            .set({ lastSeenAt: new Date() })
+            .set({
+              lastSeenAt: new Date(),
+              ...(shouldUpgradeLabel
+                ? {
+                    deviceLabel: richerDevice.deviceLabel,
+                    browser: richerDevice.browser,
+                    os: richerDevice.os,
+                  }
+                : {}),
+            })
             .where(eq(userSessions.id, sess.id));
         }
       }

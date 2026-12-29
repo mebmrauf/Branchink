@@ -269,7 +269,7 @@ export default async function AdminDashboardPage({
         />
       </main>
 
-      <footer className="border-t border-[#e5e7eb] py-5 text-center text-xs text-[#6b7280] dark:border-[#222c38] dark:text-[#64748b]">
+      <footer className="hidden md:block border-t border-[#e5e7eb] py-5 text-center text-xs text-[#6b7280] dark:border-[#222c38] dark:text-[#64748b]">
         © {currentYear} BranchInk Admin
       </footer>
     </div>

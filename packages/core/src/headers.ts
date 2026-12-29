@@ -32,6 +32,7 @@ export function buildSecurityHeaders(options: { isDev: boolean; allowTurnstile?:
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    { key: "Accept-CH", value: "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version" },
   ];
 
   if (!options.isDev) {

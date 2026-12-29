@@ -137,11 +137,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {session && session.emailVerified === false ? (
           <UnverifiedBanner email={session.email} />
         ) : null}
-        <main id="main-content" className="flex-1">
+        <main id="main-content" className="flex-1 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
           {children}
         </main>
         <PwaRegister />
-        <footer className="mt-14 border-t border-[#e5e7eb] pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:mt-16 md:py-6 dark:border-[#222c38]">
+        <footer className="hidden md:block mt-16 border-t border-[#e5e7eb] py-6 dark:border-[#222c38]">
           <div className="bk-container flex items-center justify-center text-xs text-[#6b7280] dark:text-[#94a3b8]">
             <p className="whitespace-nowrap">
               © {new Date().getUTCFullYear()} BranchInk · Built by{" "}

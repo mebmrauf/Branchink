@@ -53,10 +53,27 @@ test("parseDeviceFromUserAgent extracts readable browser and OS", () => {
   const mac = parseDeviceFromUserAgent(
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
   );
-  assert.equal(mac.deviceLabel, "Chrome on macOS");
+  assert.equal(mac.deviceLabel, "Chrome 131 · Mac (macOS)");
 
   const iphone = parseDeviceFromUserAgent(
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1"
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Version/18.2 Mobile Safari/604.1"
   );
-  assert.equal(iphone.deviceLabel, "Safari on iPhone");
+  assert.equal(iphone.deviceLabel, "Safari 18 · iPhone (iOS 18.2)");
+
+  const pixel = parseDeviceFromUserAgent(
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/132.0.0.0 Mobile Safari/537.36",
+    { model: '"Pixel 8 Pro"', platform: '"Android"', platformVersion: '"15.0.0"' }
+  );
+  assert.equal(pixel.deviceLabel, "Chrome 132 · Pixel 8 Pro (Android 15)");
+
+  const samsung = parseDeviceFromUserAgent(
+    "Mozilla/5.0 (Linux; Android 14; SM-S928B Build/UP1A.231005.007) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36"
+  );
+  assert.equal(samsung.deviceLabel, "Chrome 130 · SM-S928B (Android 14)");
+
+  const win11 = parseDeviceFromUserAgent(
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/131.0.0.0",
+    { platform: '"Windows"', platformVersion: '"15.0.0"' }
+  );
+  assert.equal(win11.deviceLabel, "Edge 131 · Windows 11");
 });

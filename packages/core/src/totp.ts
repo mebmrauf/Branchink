@@ -198,30 +198,103 @@ export async function decryptSecret(stored: string, masterSecret: string): Promi
   }
 }
 
-export function parseDeviceFromUserAgent(ua: string | null): {
+export interface DeviceClientHints {
+  model?: string | null;
+  platform?: string | null;
+  platformVersion?: string | null;
+}
+
+function stripHintQuotes(val: string | null | undefined): string {
+  return (val ?? "").trim().replace(/^["']|["']$/g, "").trim();
+}
+
+export function parseDeviceFromUserAgent(
+  ua: string | null,
+  hints?: DeviceClientHints
+): {
   browser: string;
   os: string;
   deviceLabel: string;
 } {
   const raw = ua ?? "";
   let browser = "Browser";
-  if (/Edg\//i.test(raw)) browser = "Edge";
-  else if (/OPR\/|Opera/i.test(raw)) browser = "Opera";
-  else if (/Firefox\//i.test(raw)) browser = "Firefox";
-  else if (/Chrome\/|CriOS/i.test(raw)) browser = "Chrome";
-  else if (/Safari\//i.test(raw)) browser = "Safari";
+  let browserVer = "";
+
+  const edge = raw.match(/Edg(?:A|iOS)?\/(\d+)/i);
+  const opera = raw.match(/(?:OPR|Opera)\/(\d+)/i);
+  const firefox = raw.match(/(?:Firefox|FxiOS)\/(\d+)/i);
+  const chrome = raw.match(/(?:Chrome|CriOS)\/(\d+)/i);
+  const safariVer = raw.match(/Version\/(\d+(?:\.\d+)?)/i);
+
+  if (edge) {
+    browser = "Edge";
+    browserVer = edge[1] ?? "";
+  } else if (opera) {
+    browser = "Opera";
+    browserVer = opera[1] ?? "";
+  } else if (firefox) {
+    browser = "Firefox";
+    browserVer = firefox[1] ?? "";
+  } else if (chrome) {
+    browser = "Chrome";
+    browserVer = chrome[1] ?? "";
+  } else if (/Safari\//i.test(raw)) {
+    browser = "Safari";
+    browserVer = safariVer?.[1]?.split(".")[0] ?? "";
+  }
+
+  const browserLabel = browserVer ? `${browser} ${browserVer}` : browser;
+  const hintModel = stripHintQuotes(hints?.model);
+  const hintPlatform = stripHintQuotes(hints?.platform);
+  const hintPlatformVer = stripHintQuotes(hints?.platformVersion);
 
   let os = "Unknown OS";
-  if (/iPhone/i.test(raw)) os = "iPhone";
-  else if (/iPad/i.test(raw)) os = "iPad";
-  else if (/Android/i.test(raw)) os = "Android";
-  else if (/Mac OS X|Macintosh/i.test(raw)) os = "macOS";
-  else if (/Windows NT/i.test(raw)) os = "Windows";
-  else if (/Linux/i.test(raw)) os = "Linux";
+  let deviceName = "";
+
+  if (/iPhone/i.test(raw)) {
+    os = "iPhone";
+    const iosVer = raw.match(/OS (\d+)[_.](\d+)?/i);
+    deviceName = iosVer ? `iPhone (iOS ${iosVer[1]}${iosVer[2] ? `.${iosVer[2]}` : ""})` : "iPhone";
+  } else if (/iPad/i.test(raw)) {
+    os = "iPad";
+    const iosVer = raw.match(/OS (\d+)[_.](\d+)?/i);
+    deviceName = iosVer ? `iPad (iPadOS ${iosVer[1]}${iosVer[2] ? `.${iosVer[2]}` : ""})` : "iPad";
+  } else if (/Android/i.test(raw) || hintPlatform.toLowerCase() === "android") {
+    os = "Android";
+    const androidUaVer = raw.match(/Android\s+(\d+(?:\.\d+)?)/i)?.[1] ?? "";
+    const androidVer = hintPlatformVer ? hintPlatformVer.split(".")[0] : androidUaVer.split(".")[0];
+    // Extract hardware model from UA (ignoring Chromium's frozen "K" placeholder).
+    const uaModelMatch = raw.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[;)])/i);
+    const uaModel = uaModelMatch?.[1]?.trim() ?? "";
+    const cleanUaModel = uaModel && uaModel !== "K" && !/^wv$/i.test(uaModel) ? uaModel : "";
+    const specificModel = hintModel || cleanUaModel;
+    if (specificModel) {
+      deviceName = androidVer ? `${specificModel} (Android ${androidVer})` : specificModel;
+    } else {
+      deviceName = androidVer ? `Android ${androidVer}` : "Android";
+    }
+  } else if (/CrOS/i.test(raw)) {
+    os = "ChromeOS";
+    deviceName = hintModel ? `${hintModel} (ChromeOS)` : "Chromebook (ChromeOS)";
+  } else if (/Mac OS X|Macintosh/i.test(raw) || hintPlatform.toLowerCase() === "macos") {
+    os = "macOS";
+    const macHintMajor = hintPlatformVer ? Number(hintPlatformVer.split(".")[0]) : 0;
+    const macUaVer = raw.match(/Mac OS X (\d+)[_.](\d+)?/i);
+    const macVer = macHintMajor >= 11 ? String(macHintMajor) : macUaVer && macUaVer[1] !== "10" ? macUaVer[1] : "";
+    deviceName = macVer ? `Mac (macOS ${macVer})` : "Mac (macOS)";
+  } else if (/Windows NT/i.test(raw) || hintPlatform.toLowerCase() === "windows") {
+    os = "Windows";
+    const winMajor = hintPlatformVer ? Number(hintPlatformVer.split(".")[0]) : 0;
+    const winLabel = winMajor >= 13 ? "Windows 11" : winMajor > 0 ? "Windows 10" : "Windows PC";
+    deviceName = hintModel ? `${hintModel} (${winLabel})` : winLabel;
+  } else if (/Linux/i.test(raw) || hintPlatform.toLowerCase() === "linux") {
+    os = "Linux";
+    deviceName = hintModel ? `${hintModel} (Linux)` : "Linux PC";
+  }
 
   return {
     browser,
     os,
-    deviceLabel: os === "Unknown OS" ? browser : `${browser} on ${os}`,
+    deviceLabel: deviceName ? `${browserLabel} · ${deviceName}` : browserLabel,
   };
 }

@@ -29,12 +29,22 @@ interface PasskeyItem {
 
 function relativeTime(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return "Active now";
+  if (diffSec < 60) return "just now";
   const mins = Math.floor(diffSec / 60);
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function isMobileOs(os: string): boolean {
@@ -348,9 +358,14 @@ export function SecuritySettings() {
                       </span>
                       {s.isCurrent ? <Badge tone="pine">This device</Badge> : null}
                     </div>
-                    <p className="mt-0.5 text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
-                      {relativeTime(s.lastSeenAt)} · net:{s.ipHash.slice(0, 8)}
-                    </p>
+                    <div className="mt-1 flex flex-col gap-0.5 text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
+                      <span suppressHydrationWarning>
+                        Last active: {relativeTime(s.lastSeenAt)} ({formatDateTime(s.lastSeenAt)})
+                      </span>
+                      <span suppressHydrationWarning>
+                        First signed in: {formatDateTime(s.createdAt)} · net:{s.ipHash.slice(0, 8)}
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <Button
