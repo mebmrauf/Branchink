@@ -1,0 +1,25 @@
+{
+  "name": "branchink",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Living, forkable posts — Git-style evolution for human writing, without GitHub's friction.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev-proxy.mjs",
+    "dev:web": "npm run dev --workspace=@branchink/web",
+    "dev:admin": "npm run dev --workspace=@branchink/admin",
+    "build": "npm run build --workspace=@branchink/web && npm run build --workspace=@branchink/admin",
+    "build:cf:web": "npm run build:cf --workspace=@branchink/web",
+    "build:cf:admin": "npm run build:cf --workspace=@branchink/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "node --test packages/core/test/*.test.ts",
+    "db:generate": "npm run db:generate --workspace=@branchink/db",
+    "db:push": "npm run db:push --workspace=@branchink/db"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

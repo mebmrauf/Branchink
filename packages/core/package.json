@@ -1,0 +1,26 @@
+{
+  "name": "@branchink/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crypto": "./src/crypto.ts",
+    "./validation": "./src/validation.ts",
+    "./markdown": "./src/markdown.ts",
+    "./diff": "./src/diff.ts",
+    "./headers": "./src/headers.ts",
+    "./email": "./src/email.ts",
+    "./turnstile": "./src/turnstile.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}
