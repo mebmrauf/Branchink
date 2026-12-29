@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
@@ -31,6 +31,12 @@ export function AuthForm({
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
+  const [handleCheck, setHandleCheck] = useState<
+    | { state: "idle" }
+    | { state: "checking" }
+    | { state: "available"; text: string }
+    | { state: "unavailable"; text: string }
+  >({ state: "idle" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [website, setWebsite] = useState("");
@@ -43,6 +49,44 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
 
   const hasOAuth = githubEnabled;
+
+  useEffect(() => {
+    if (mode !== "register") {
+      setHandleCheck({ state: "idle" });
+      return;
+    }
+    const trimmed = handle.trim().toLowerCase();
+    if (!trimmed) {
+      setHandleCheck({ state: "idle" });
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setHandleCheck({ state: "checking" });
+      fetch(`/api/auth/check-handle?handle=${encodeURIComponent(trimmed)}`, {
+        cache: "no-store",
+      })
+        .then((r) => r.json())
+        .then((data: { available?: boolean; reason?: string }) => {
+          if (cancelled) return;
+          if (data.available) {
+            setHandleCheck({ state: "available", text: `@${trimmed} is available` });
+          } else {
+            setHandleCheck({
+              state: "unavailable",
+              text: data.reason ?? `@${trimmed} is already taken.`,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setHandleCheck({ state: "idle" });
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [handle, mode]);
 
   async function handlePasskeyLogin() {
     setBusy(true);
@@ -310,11 +354,24 @@ export function AuthForm({
                 <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Handle</span>
                 <input
                   value={handle}
-                  onChange={(e) => setHandle(e.target.value)}
+                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
                   placeholder="your-handle"
                   required
                   className="min-h-[42px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20"
                 />
+                {handleCheck.state === "checking" ? (
+                  <span className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                    Checking availability...
+                  </span>
+                ) : handleCheck.state === "available" ? (
+                  <span className="text-[11px] font-medium text-[#0f766e] dark:text-[#5eead4]">
+                    {handleCheck.text}
+                  </span>
+                ) : handleCheck.state === "unavailable" ? (
+                  <span className="text-[11px] font-medium text-[#be123c] dark:text-[#fda4af]">
+                    {handleCheck.text}
+                  </span>
+                ) : null}
               </label>
             </>
           ) : null}
@@ -357,7 +414,11 @@ export function AuthForm({
             resetSignal={resetSignal}
           />
 
-          <Button type="submit" disabled={busy} className="mt-2 w-full">
+          <Button
+            type="submit"
+            disabled={busy || (mode === "register" && (handleCheck.state === "unavailable" || handleCheck.state === "checking"))}
+            className="mt-2 w-full"
+          >
             {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
           </Button>
         </form>

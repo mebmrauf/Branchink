@@ -35,6 +35,12 @@ export function ProfileEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName);
   const [handle, setHandle] = useState(initialHandle);
+  const [handleCheck, setHandleCheck] = useState<
+    | { state: "idle" }
+    | { state: "checking" }
+    | { state: "available"; text: string }
+    | { state: "unavailable"; text: string }
+  >({ state: "idle" });
   const [email, setEmail] = useState(initialEmail);
   const [pendingEmail, setPendingEmail] = useState<string | null>(initialPendingEmail);
   const [bio, setBio] = useState(initialBio);
@@ -47,6 +53,40 @@ export function ProfileEditor({
   const pendingPreviewRef = useRef<string | null>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const trimmed = handle.trim().toLowerCase();
+    if (!trimmed || trimmed === initialHandle.trim().toLowerCase()) {
+      setHandleCheck({ state: "idle" });
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setHandleCheck({ state: "checking" });
+      fetch(`/api/auth/check-handle?handle=${encodeURIComponent(trimmed)}`, {
+        cache: "no-store",
+      })
+        .then((r) => r.json())
+        .then((data: { available?: boolean; reason?: string }) => {
+          if (cancelled) return;
+          if (data.available) {
+            setHandleCheck({ state: "available", text: `@${trimmed} is available` });
+          } else {
+            setHandleCheck({
+              state: "unavailable",
+              text: data.reason ?? `@${trimmed} is already taken.`,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setHandleCheck({ state: "idle" });
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [handle, initialHandle]);
 
   useEffect(() => {
     return () => {
@@ -323,6 +363,20 @@ export function ProfileEditor({
                   className={`${inputClass} pl-8`}
                 />
               </div>
+              {handleCheck.state === "checking" ? (
+                <span className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                  Checking availability...
+                </span>
+              ) : handleCheck.state === "available" ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0f766e] dark:text-[#5eead4]">
+                  <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" />
+                  {handleCheck.text}
+                </span>
+              ) : handleCheck.state === "unavailable" ? (
+                <span className="text-[11px] font-medium text-[#be123c] dark:text-[#fda4af]">
+                  {handleCheck.text}
+                </span>
+              ) : null}
             </label>
           </div>
 
@@ -379,7 +433,11 @@ export function ProfileEditor({
               {status?.kind === "ok" ? <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" /> : null}
               {status?.text ?? ""}
             </span>
-            <Button type="submit" size="sm" disabled={busy}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={busy || handleCheck.state === "unavailable" || handleCheck.state === "checking"}
+            >
               {busy ? "Saving..." : "Save changes"}
             </Button>
           </div>
