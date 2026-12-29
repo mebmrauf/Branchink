@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { createCommentSchema, getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
 import { comments, getDb, isDatabaseConfigured, posts } from "@branchink/db";
+import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -75,6 +76,14 @@ export async function POST(
       .set({ commentCount: sql`${posts.commentCount} + 1`, updatedAt: new Date() })
       .where(eq(posts.id, post.id)),
   ]);
+
+  await createNotification({
+    userId: post.authorId,
+    actorId: session.sub,
+    type: "comment",
+    entitySlug: post.slug,
+    message: `@${session.handle ?? "someone"} commented on your post.`,
+  });
 
   return NextResponse.json({ ok: true, id: commentId }, { status: 201 });
 }

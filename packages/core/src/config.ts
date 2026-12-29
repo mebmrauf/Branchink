@@ -18,6 +18,9 @@ export const APP_LIMITS = {
   adminAuditRows: 10,
   adminReportRows: 10,
   adminUserRows: 25,
+  outdatedThreshold: 3,
+  notificationsLimit: 30,
+  bookmarksLimit: 20,
 } as const;
 
 export function getAppLimits() {

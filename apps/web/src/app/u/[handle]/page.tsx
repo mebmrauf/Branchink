@@ -5,9 +5,10 @@ import { eq } from "drizzle-orm";
 import { getPublicAppUrl } from "@branchink/core";
 import { getDb, isDatabaseConfigured, users } from "@branchink/db";
 import { Badge, Card } from "@branchink/ui";
+import { FollowButton } from "@/components/FollowButton";
 import { PostCard } from "@/components/PostCard";
 import { ProfileEditor } from "@/components/ProfileEditor";
-import { getAuthorProfile } from "@/lib/posts";
+import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -34,14 +35,16 @@ export default async function AuthorProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const [{ profile, posts, mode }, session] = await Promise.all([
-    getAuthorProfile(handle),
-    getCurrentWebSession(),
-  ]);
+  const session = await getCurrentWebSession();
+  const { profile, posts, mode } = await getAuthorProfile(handle, session?.sub);
 
   if (!profile) notFound();
 
   const isOwnProfile = session?.handle === profile.handle;
+  const bookmarkedPosts =
+    isOwnProfile && session && mode === "neon"
+      ? await listBookmarkedPostsForUser(session.sub)
+      : [];
   let ownAccount: { email: string; pendingEmail: string | null; emailVerified: boolean; hasPassword: boolean } | null = null;
   if (isOwnProfile && session && mode === "neon" && isDatabaseConfigured()) {
     const db = getDb();
@@ -95,15 +98,25 @@ export default async function AuthorProfilePage({
               </p>
             </div>
           </div>
-          {mode === "demo" ? <Badge tone="ochre">Sample profile</Badge> : null}
+          {mode === "demo" ? (
+            <Badge tone="ochre">Sample profile</Badge>
+          ) : !isOwnProfile ? (
+            <FollowButton
+              handle={profile.handle}
+              initialFollowing={Boolean(profile.viewerIsFollowing)}
+              isSignedIn={Boolean(session)}
+            />
+          ) : null}
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-[#e4e0d8] pt-5 sm:grid-cols-4 dark:border-[#252e38]">
+        <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-[#e4e0d8] pt-5 sm:grid-cols-3 lg:grid-cols-6 dark:border-[#252e38]">
           {[
             { label: "Living Posts", value: profile.stats.posts },
             { label: "Editions", value: profile.stats.editions },
-            { label: "Co-authored Patches", value: profile.stats.coauthoredPatches },
-            { label: "Forks Created", value: profile.stats.forksCreated },
+            { label: "Co-authored", value: profile.stats.coauthoredPatches },
+            { label: "Forks", value: profile.stats.forksCreated },
+            { label: "Followers", value: profile.stats.followers },
+            { label: "Following", value: profile.stats.following },
           ].map((stat) => (
             <div key={stat.label}>
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] dark:text-[#9aa4ae]">
@@ -144,6 +157,25 @@ export default async function AuthorProfilePage({
           </div>
         )}
       </section>
+
+      {isOwnProfile && mode === "neon" ? (
+        <section>
+          <h2 className="mb-3 border-b border-[#14181c] pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#14181c] dark:border-[#2f3a47] dark:text-[#e7e5e0]">
+            Saved Bookmarks ({bookmarkedPosts.length})
+          </h2>
+          {bookmarkedPosts.length === 0 ? (
+            <p className="text-sm text-[#73706a] dark:text-[#9aa4ae]">
+              No bookmarked posts yet. Save any living post while reading to find it here.
+            </p>
+          ) : (
+            <div>
+              {bookmarkedPosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

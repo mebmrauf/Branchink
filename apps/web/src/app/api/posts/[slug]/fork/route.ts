@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { randomTokenHex, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
+import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -71,6 +72,14 @@ export async function POST(
       .set({ forkCount: sql`${posts.forkCount} + 1`, updatedAt: new Date() })
       .where(eq(posts.id, source.id)),
   ]);
+
+  await createNotification({
+    userId: source.authorId,
+    actorId: session.sub,
+    type: "fork",
+    entitySlug: forkSlug,
+    message: `@${session.handle ?? "someone"} forked your post "${sourceRev.title}".`,
+  });
 
   return NextResponse.json({ ok: true, slug: forkSlug }, { status: 201 });
 }

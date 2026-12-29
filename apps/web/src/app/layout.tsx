@@ -3,6 +3,7 @@ import { getPublicAppUrl } from "@branchink/core";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { UnverifiedBanner } from "@/components/UnverifiedBanner";
+import { getUnreadNotificationCount } from "@/lib/notifications";
 import { getCurrentWebSession } from "@/lib/session";
 
 const siteUrl = getPublicAppUrl();
@@ -54,6 +55,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getCurrentWebSession();
+  const unreadCount = session ? await getUnreadNotificationCount(session.sub) : 0;
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -66,7 +68,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="min-h-screen flex flex-col">
-        <Navbar userEmail={session?.email ?? null} userHandle={session?.handle ?? null} />
+        <Navbar
+          userEmail={session?.email ?? null}
+          userHandle={session?.handle ?? null}
+          unreadCount={unreadCount}
+        />
         {session && session.emailVerified === false ? (
           <UnverifiedBanner email={session.email} />
         ) : null}

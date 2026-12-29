@@ -8,11 +8,14 @@ import {
   type PostRevisionDTO,
 } from "@branchink/core";
 import {
+  bookmarks,
   comments,
   DEMO_POSTS,
   findDemoPostBySlug,
+  follows,
   getDb,
   isDatabaseConfigured,
+  outdatedReports,
   patches,
   postCoauthors,
   postRevisions,
@@ -279,7 +282,7 @@ export async function getLivingPostBySlug(
   if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
 
   const limits = getAppLimits();
-  const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows] = await Promise.all([
+  const [revRows, patchRows, coauthorRows, tagRows, forkRows, commentRows, viewerReactionRows, viewerBookmarkRows, viewerOutdatedRows] = await Promise.all([
     db
       .select({ rev: postRevisions, authorHandle: users.handle, authorName: users.name })
       .from(postRevisions)
@@ -332,6 +335,25 @@ export async function getLivingPostBySlug(
           .select()
           .from(reactions)
           .where(and(eq(reactions.userId, viewerUserId), eq(reactions.postId, row.post.id)))
+          .limit(1)
+      : Promise.resolve([]),
+    viewerUserId
+      ? db
+          .select()
+          .from(bookmarks)
+          .where(and(eq(bookmarks.userId, viewerUserId), eq(bookmarks.postId, row.post.id)))
+          .limit(1)
+      : Promise.resolve([]),
+    viewerUserId && row.post.currentRevisionId
+      ? db
+          .select()
+          .from(outdatedReports)
+          .where(
+            and(
+              eq(outdatedReports.userId, viewerUserId),
+              eq(outdatedReports.revisionId, row.post.currentRevisionId)
+            )
+          )
           .limit(1)
       : Promise.resolve([]),
   ]);
@@ -438,6 +460,9 @@ export async function getLivingPostBySlug(
         createdAt: c.comment.createdAt.toISOString(),
       })),
       viewerHasLiked: viewerReactionRows.length > 0,
+      viewerHasBookmarked: viewerBookmarkRows.length > 0,
+      viewerHasFlaggedOutdated: viewerOutdatedRows.length > 0,
+      outdatedCount: row.post.outdatedCount,
       likeCount: row.post.likeCount,
       forkCount: row.post.forkCount,
       patchCount: row.post.patchCount,
@@ -532,7 +557,8 @@ export async function searchLivingPosts(
  * Queries the author's published posts and SQL aggregate stats directly (works at any scale).
  */
 export async function getAuthorProfile(
-  handle: string
+  handle: string,
+  viewerUserId?: string
 ): Promise<{ profile: AuthorProfileDTO | null; posts: LivingPostDTO[]; mode: "neon" | "demo" }> {
   const normalized = handle.trim().toLowerCase();
 
@@ -550,11 +576,14 @@ export async function getAuthorProfile(
         bio: "Sample author profile for preview mode.",
         imageUrl: null,
         createdAt: first.publishedAt,
+        viewerIsFollowing: false,
         stats: {
           posts: matchedPosts.length,
           editions: matchedPosts.reduce((sum, p) => sum + p.editionCount, 0),
           coauthoredPatches: 0,
           forksCreated: matchedPosts.filter((p) => p.forkedFrom !== null).length,
+          followers: 0,
+          following: 0,
         },
       },
     };
@@ -565,7 +594,7 @@ export async function getAuthorProfile(
   const [userRow] = await db.select().from(users).where(eq(users.handle, normalized)).limit(1);
   if (!userRow) return { profile: null, posts: [], mode: "neon" };
 
-  const [postRows, [agg], [coauthCount]] = await Promise.all([
+  const [postRows, [agg], [coauthCount], [followerAgg], [followingAgg], viewerFollowRows] = await Promise.all([
     db
       .select({
         post: posts,
@@ -589,6 +618,21 @@ export async function getAuthorProfile(
       .select({ count: sql<number>`count(*)::int` })
       .from(postCoauthors)
       .where(eq(postCoauthors.userId, userRow.id)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(follows)
+      .where(eq(follows.followingId, userRow.id)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(follows)
+      .where(eq(follows.followerId, userRow.id)),
+    viewerUserId && viewerUserId !== userRow.id
+      ? db
+          .select()
+          .from(follows)
+          .where(and(eq(follows.followerId, viewerUserId), eq(follows.followingId, userRow.id)))
+          .limit(1)
+      : Promise.resolve([]),
   ]);
 
   const authoredPosts = await hydrateFeedRows(postRows);
@@ -603,12 +647,34 @@ export async function getAuthorProfile(
       bio: userRow.bio,
       imageUrl: userRow.imageKey,
       createdAt: userRow.createdAt.toISOString(),
+      viewerIsFollowing: viewerFollowRows.length > 0,
       stats: {
         posts: agg?.postCount ?? 0,
         editions: agg?.editionTotal ?? 0,
         coauthoredPatches: coauthCount?.count ?? 0,
         forksCreated: agg?.forkTotal ?? 0,
+        followers: followerAgg?.count ?? 0,
+        following: followingAgg?.count ?? 0,
       },
     },
   };
+}
+
+export async function listBookmarkedPostsForUser(userId: string): Promise<LivingPostDTO[]> {
+  if (!isDatabaseConfigured()) return [];
+  const db = getDb();
+  const rows = await db
+    .select({
+      post: posts,
+      authorHandle: users.handle,
+      authorName: users.name,
+    })
+    .from(bookmarks)
+    .innerJoin(posts, eq(bookmarks.postId, posts.id))
+    .innerJoin(users, eq(posts.authorId, users.id))
+    .where(and(eq(bookmarks.userId, userId), eq(posts.status, "published")))
+    .orderBy(desc(bookmarks.createdAt))
+    .limit(getAppLimits().bookmarksLimit);
+
+  return hydrateFeedRows(rows);
 }
