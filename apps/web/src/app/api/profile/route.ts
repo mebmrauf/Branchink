@@ -8,6 +8,7 @@ import {
   extractCloudinaryPublicId,
   getPublicAppUrl,
   isValidCloudinaryImageUrl,
+  isValidGitHubAvatarUrl,
   randomTokenHex,
   RATE_LIMIT_POLICIES,
   sha256Hex,
@@ -85,17 +86,6 @@ export async function PATCH(request: NextRequest) {
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
   const folder = CLOUDINARY_DEFAULT_FOLDER;
 
-  let nextImageKey: string | null = null;
-  if (parsed.data.imageKey) {
-    if (!isValidCloudinaryImageUrl(parsed.data.imageKey, cloudName)) {
-      return NextResponse.json(
-        { error: "Please upload a valid image." },
-        { status: 400 }
-      );
-    }
-    nextImageKey = parsed.data.imageKey;
-  }
-
   const db = getDb();
   const [existingUser] = await db
     .select({
@@ -110,6 +100,20 @@ export async function PATCH(request: NextRequest) {
 
   if (!existingUser) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  }
+
+  let nextImageKey: string | null = null;
+  if (parsed.data.imageKey) {
+    const isExistingGitHubAvatar =
+      parsed.data.imageKey === existingUser.imageKey &&
+      isValidGitHubAvatarUrl(parsed.data.imageKey);
+    if (!isExistingGitHubAvatar && !isValidCloudinaryImageUrl(parsed.data.imageKey, cloudName)) {
+      return NextResponse.json(
+        { error: "Please upload a valid image." },
+        { status: 400 }
+      );
+    }
+    nextImageKey = parsed.data.imageKey;
   }
 
   const nextHandle = parsed.data.handle ?? existingUser.handle;

@@ -5,6 +5,7 @@ import {
   exchangeOAuthCodeForProfile,
   getPublicAppUrl,
   isOAuthProvider,
+  isValidGitHubAvatarUrl,
   randomTokenHex,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, oauthAccounts, users } from "@branchink/db";
@@ -69,6 +70,8 @@ export async function GET(
   }
 
   const { profile } = exchanged;
+  const safeAvatarUrl =
+    profile.avatarUrl && isValidGitHubAvatarUrl(profile.avatarUrl) ? profile.avatarUrl : null;
   const db = getDb();
 
   // 1. Existing linked OAuth account?
@@ -84,19 +87,48 @@ export async function GET(
     .limit(1);
 
   let targetUser:
-    | { id: string; email: string; handle: string; role: "reader" | "author" | "moderator" | "admin"; status: "active" | "suspended" | "banned" }
+    | {
+        id: string;
+        email: string;
+        handle: string;
+        imageKey: string | null;
+        role: "reader" | "author" | "moderator" | "admin";
+        status: "active" | "suspended" | "banned";
+      }
     | undefined;
 
   if (linked) {
     [targetUser] = await db
-      .select({ id: users.id, email: users.email, handle: users.handle, role: users.role, status: users.status })
+      .select({
+        id: users.id,
+        email: users.email,
+        handle: users.handle,
+        imageKey: users.imageKey,
+        role: users.role,
+        status: users.status,
+      })
       .from(users)
       .where(eq(users.id, linked.userId))
       .limit(1);
+
+    if (targetUser && !targetUser.imageKey && safeAvatarUrl) {
+      await db
+        .update(users)
+        .set({ imageKey: safeAvatarUrl, updatedAt: new Date() })
+        .where(eq(users.id, targetUser.id));
+      targetUser.imageKey = safeAvatarUrl;
+    }
   } else {
     // 2. Existing user with matching verified email? Link this provider safely.
     [targetUser] = await db
-      .select({ id: users.id, email: users.email, handle: users.handle, role: users.role, status: users.status })
+      .select({
+        id: users.id,
+        email: users.email,
+        handle: users.handle,
+        imageKey: users.imageKey,
+        role: users.role,
+        status: users.status,
+      })
       .from(users)
       .where(eq(users.email, profile.email))
       .limit(1);
@@ -113,8 +145,15 @@ export async function GET(
       });
       await db
         .update(users)
-        .set({ emailVerified: true, updatedAt: new Date() })
+        .set({
+          emailVerified: true,
+          ...(!targetUser.imageKey && safeAvatarUrl ? { imageKey: safeAvatarUrl } : {}),
+          updatedAt: new Date(),
+        })
         .where(eq(users.id, targetUser.id));
+      if (!targetUser.imageKey && safeAvatarUrl) {
+        targetUser.imageKey = safeAvatarUrl;
+      }
     } else {
       // 3. Create new account with a unique handle.
       let handle = profile.suggestedHandle;
@@ -134,6 +173,7 @@ export async function GET(
         handle,
         email: profile.email,
         emailVerified: true,
+        imageKey: safeAvatarUrl,
         passwordHash: null,
         role: "author",
         status: "active",
@@ -150,6 +190,7 @@ export async function GET(
         id: userId,
         email: profile.email,
         handle,
+        imageKey: safeAvatarUrl,
         role: "author",
         status: "active",
       };

@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildOAuthAuthorizeUrl, isOAuthProvider, sanitizeHandleBase } from "../src/oauth.ts";
+import {
+  buildOAuthAuthorizeUrl,
+  isOAuthProvider,
+  isValidGitHubAvatarUrl,
+  sanitizeHandleBase,
+} from "../src/oauth.ts";
 
 describe("oauth helpers", () => {
   it("allows GitHub OAuth only", () => {
@@ -27,5 +32,17 @@ describe("oauth helpers", () => {
     assert.equal(gh.searchParams.get("state"), "state-123");
     assert.equal(gh.searchParams.get("client_id"), "gh-id");
     assert.equal(gh.searchParams.get("scope"), "read:user user:email");
+  });
+
+  it("validates GitHub avatar URLs strictly", () => {
+    assert.equal(
+      isValidGitHubAvatarUrl("https://avatars.githubusercontent.com/u/123456?v=4"),
+      true
+    );
+    assert.equal(
+      isValidGitHubAvatarUrl("http://avatars.githubusercontent.com/u/123456?v=4"),
+      false
+    );
+    assert.equal(isValidGitHubAvatarUrl("https://evil.example/avatar.png"), false);
   });
 });

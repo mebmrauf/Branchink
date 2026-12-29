@@ -18,6 +18,15 @@ export function isOAuthProvider(value: string): value is OAuthProvider {
   return value === "github";
 }
 
+export function isValidGitHubAvatarUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === "avatars.githubusercontent.com";
+  } catch {
+    return false;
+  }
+}
+
 export function sanitizeHandleBase(raw: string): string {
   const cleaned = raw
     .toLowerCase()
