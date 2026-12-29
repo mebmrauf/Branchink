@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { sha256Hex } from "@branchink/core";
+import { RATE_LIMIT_POLICIES, sha256Hex } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
+import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
 const moderationActionSchema = z.object({
   action: z.enum([
@@ -24,6 +25,8 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Admin authentication required." }, { status: 401 });
   }
+  const limited = await enforceAdminRateLimit(request, RATE_LIMIT_POLICIES.adminModeration);
+  if (limited) return limited;
 
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   if (!isDatabaseConfigured(dbUrl)) {

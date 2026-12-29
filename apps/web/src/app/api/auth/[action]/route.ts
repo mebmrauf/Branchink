@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import {
-  checkRateLimit,
   forgotPasswordSchema,
   getPublicAppUrl,
   hashPassword,
   loginSchema,
   randomTokenHex,
+  RATE_LIMIT_POLICIES,
   registerSchema,
   resetPasswordSchema,
   sendPasswordResetEmail,
@@ -17,6 +17,7 @@ import {
   verifyTurnstileToken,
 } from "@branchink/core";
 import { emailVerificationTokens, getDb, isDatabaseConfigured, passwordResetTokens, users } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { clearWebSessionCookie, createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
 
 const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
@@ -27,14 +28,6 @@ function dbMissingResponse() {
     { error: "Service is temporarily unavailable. Please try again later." },
     { status: 503 }
   );
-}
-
-function getClientKey(request: NextRequest, scope: string): string {
-  const ip =
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "local";
-  return `${scope}:${ip}`;
 }
 
 function isUniqueViolation(err: unknown): { isUnique: boolean; field: "handle" | "email" | "unknown" } {
@@ -154,10 +147,8 @@ export async function POST(
   const db = getDb();
 
   if (action === "register") {
-    const rate = checkRateLimit({ key: getClientKey(request, "register"), limit: 8, windowMs: 60_000 * 10 });
-    if (!rate.ok) {
-      return NextResponse.json({ error: "Too many attempts. Please wait a moment and try again." }, { status: 429 });
-    }
+    const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.authRegister);
+    if (limited) return limited;
 
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
@@ -266,10 +257,8 @@ export async function POST(
   }
 
   if (action === "login") {
-    const rate = checkRateLimit({ key: getClientKey(request, "login"), limit: 15, windowMs: 60_000 * 5 });
-    if (!rate.ok) {
-      return NextResponse.json({ error: "Too many sign-in attempts. Please wait a moment." }, { status: 429 });
-    }
+    const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.authLogin);
+    if (limited) return limited;
 
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -340,10 +329,8 @@ export async function POST(
   }
 
   if (action === "forgot-password") {
-    const rate = checkRateLimit({ key: getClientKey(request, "forgot"), limit: 5, windowMs: 60_000 * 15 });
-    if (!rate.ok) {
-      return NextResponse.json({ error: "Too many reset requests. Please wait and try again." }, { status: 429 });
-    }
+    const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.authForgotPassword);
+    if (limited) return limited;
 
     const parsed = forgotPasswordSchema.safeParse(body);
     if (!parsed.success) {
@@ -409,10 +396,8 @@ export async function POST(
   }
 
   if (action === "reset-password") {
-    const rate = checkRateLimit({ key: getClientKey(request, "reset"), limit: 10, windowMs: 60_000 * 15 });
-    if (!rate.ok) {
-      return NextResponse.json({ error: "Too many attempts. Please try again shortly." }, { status: 429 });
-    }
+    const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.authResetPassword);
+    if (limited) return limited;
 
     const parsed = resetPasswordSchema.safeParse(body);
     if (!parsed.success) {

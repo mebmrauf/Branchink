@@ -6,6 +6,7 @@ export * from "./headers";
 export * from "./email";
 export * from "./turnstile";
 export * from "./bot-guard";
+export * from "./rate-limit";
 export * from "./oauth";
 export * from "./types";
 export * from "./cloudinary";

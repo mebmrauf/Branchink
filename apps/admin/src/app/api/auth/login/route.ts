@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminLoginSchema, constantTimeEqual, sha256Hex } from "@branchink/core";
+import { adminLoginSchema, constantTimeEqual, RATE_LIMIT_POLICIES, sha256Hex } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured } from "@branchink/db";
 import { createAdminSessionCookie, getAdminEnvCredentials } from "@/lib/admin-auth";
+import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  const limited = await enforceAdminRateLimit(request, RATE_LIMIT_POLICIES.authAdminLogin);
+  if (limited) return limited;
   const envCreds = getAdminEnvCredentials();
   if (!envCreds) {
     return NextResponse.json(

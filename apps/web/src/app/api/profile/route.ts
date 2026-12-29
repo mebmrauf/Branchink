@@ -8,10 +8,12 @@ import {
   getPublicAppUrl,
   isValidCloudinaryImageUrl,
   randomTokenHex,
+  RATE_LIMIT_POLICIES,
   sendEmailChangeVerificationEmail,
   sha256Hex,
   updateProfileSchema,
   verifyPassword,
+  verifySameOriginRequest,
 } from "@branchink/core";
 import {
   comments,
@@ -28,6 +30,7 @@ import {
   reports,
   users,
 } from "@branchink/db";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { clearWebSessionCookie, createWebSessionCookie, getCurrentWebSession } from "@/lib/session";
 
 const VERIFICATION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
@@ -47,6 +50,9 @@ function isUniqueViolation(err: unknown): "handle" | "email" | null {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Forbidden request origin." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Profile updates are temporarily unavailable." }, { status: 503 });
   }
@@ -55,6 +61,8 @@ export async function PATCH(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.profileUpdate, session.sub);
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -233,6 +241,9 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Forbidden request origin." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Account deletion is temporarily unavailable." }, { status: 503 });
   }
@@ -241,6 +252,8 @@ export async function DELETE(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.profileDelete, session.sub);
+  if (limited) return limited;
 
   let body: unknown;
   try {

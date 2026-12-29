@@ -1,12 +1,16 @@
-import { NextResponse } from "next/server";
-import { CLOUDINARY_DEFAULT_FOLDER, createSignedCloudinaryUpload } from "@branchink/core";
+import { NextRequest, NextResponse } from "next/server";
+import { CLOUDINARY_DEFAULT_FOLDER, createSignedCloudinaryUpload, RATE_LIMIT_POLICIES } from "@branchink/core";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const session = await getCurrentWebSession();
   if (!session) {
     return NextResponse.json({ error: "Sign in to upload images." }, { status: 401 });
   }
+
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.uploadSign, session.sub);
+  if (limited) return limited;
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();

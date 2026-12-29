@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { newEditionSchema, renderSafeMarkdownHtml, sha256Hex } from "@branchink/core";
+import { newEditionSchema, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
 import { getLivingPostBySlug } from "@/lib/posts";
+import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function GET(
@@ -30,6 +31,8 @@ export async function PATCH(
 
   const session = await getCurrentWebSession();
   if (!session) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const limited = await enforceWebRateLimit(request, RATE_LIMIT_POLICIES.postUpdate, session.sub);
+  if (limited) return limited;
 
   const { slug } = await context.params;
   let body: unknown;

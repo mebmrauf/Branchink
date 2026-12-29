@@ -33,6 +33,13 @@ export function ProfileEditor({
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [passwordSet, setPasswordSet] = useState(hasPassword);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordStatus, setPasswordStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
+
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -128,6 +135,36 @@ export function ProfileEditor({
     router.refresh();
   }
 
+  async function handlePasswordSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (newPassword !== confirmNewPassword) {
+      setPasswordStatus({ kind: "error", text: "New passwords do not match." });
+      return;
+    }
+    setSavingPassword(true);
+    setPasswordStatus(null);
+    const res = await fetch("/api/profile/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: passwordSet ? currentPassword : undefined,
+        newPassword,
+      }),
+    });
+    const data = (await res.json()) as { error?: string; message?: string; hasPassword?: boolean };
+    setSavingPassword(false);
+    if (!res.ok) {
+      setPasswordStatus({ kind: "error", text: data.error ?? "Could not update password." });
+      return;
+    }
+    setPasswordSet(true);
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setPasswordStatus({ kind: "ok", text: data.message ?? "Password saved." });
+    router.refresh();
+  }
+
   async function handleDeleteAccount(e: React.FormEvent) {
     e.preventDefault();
     setDeleting(true);
@@ -136,7 +173,7 @@ export function ProfileEditor({
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        password: hasPassword ? deletePassword : undefined,
+        password: passwordSet ? deletePassword : undefined,
         confirmation: deleteConfirm,
       }),
     });
@@ -237,6 +274,72 @@ export function ProfileEditor({
         </form>
       </Card>
 
+      <Card className="p-5">
+        <h3 className="text-sm font-semibold text-[#14181c] dark:text-[#f7f5f0]">
+          {passwordSet ? "Change Password" : "Set a Password"}
+        </h3>
+        <p className="mt-0.5 text-xs text-[#52524e] dark:text-[#9aa4ae]">
+          {passwordSet
+            ? "Update your sign-in password (minimum 8 characters)."
+            : "Add a password so you can sign in with either GitHub or your email and password."}
+        </p>
+        <form onSubmit={handlePasswordSave} className="mt-4 space-y-3">
+          {passwordSet ? (
+            <label className="block space-y-1 text-xs sm:max-w-sm">
+              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              />
+            </label>
+          ) : null}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block space-y-1 text-xs">
+              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">New Password</span>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Confirm New Password</span>
+              <input
+                type="password"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`text-xs ${
+                passwordStatus?.kind === "error"
+                  ? "text-[#881337] dark:text-[#fecdd3]"
+                  : "text-[#134e4a] dark:text-[#99f6e4]"
+              }`}
+            >
+              {passwordStatus?.text ?? ""}
+            </span>
+            <Button type="submit" size="sm" variant="secondary" disabled={savingPassword}>
+              {savingPassword ? "Saving..." : passwordSet ? "Update password" : "Set password"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
       <Card className="border-[#f0c7d3] p-5 dark:border-[#7f1d1d]/70">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -259,8 +362,8 @@ export function ProfileEditor({
                 {deleteError}
               </div>
             ) : null}
-            <div className={`grid grid-cols-1 gap-3 ${hasPassword ? "sm:grid-cols-2" : ""}`}>
-              {hasPassword ? (
+            <div className={`grid grid-cols-1 gap-3 ${passwordSet ? "sm:grid-cols-2" : ""}`}>
+              {passwordSet ? (
                 <label className="block space-y-1 text-xs">
                   <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
                   <input
