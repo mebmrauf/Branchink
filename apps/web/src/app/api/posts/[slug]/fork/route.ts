@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
-import { randomTokenHex, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
+import {
+  getPublicAppUrl,
+  randomTokenHex,
+  RATE_LIMIT_POLICIES,
+  renderSafeMarkdownHtml,
+  sha256Hex,
+  slugifyTitle,
+  verifySameOriginRequest,
+} from "@branchink/core";
 import { follows, getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
 import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
@@ -10,6 +18,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Forking is temporarily unavailable." }, { status: 503 });
   }

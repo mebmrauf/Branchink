@@ -56,7 +56,7 @@ export default async function HomePage({
               </Button>
             </Link>
             <Link
-              href="/posts/neon-postgres-cloudflare-workers-notes"
+              href={posts[0]?.slug ? `/posts/${posts[0].slug}` : "/search"}
               className="w-full sm:w-auto"
             >
               <Button variant="secondary" size="md" className="w-full sm:w-auto">
@@ -211,6 +211,7 @@ export default async function HomePage({
                         <img
                           src={author.imageUrl}
                           alt={author.name}
+                          loading="lazy"
                           referrerPolicy="no-referrer"
                           className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#e5e7eb] dark:ring-[#2a3441]"
                         />

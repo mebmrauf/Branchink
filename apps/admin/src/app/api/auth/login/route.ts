@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminLoginSchema, constantTimeEqual, RATE_LIMIT_POLICIES, sha256Hex } from "@branchink/core";
+import {
+  adminLoginSchema,
+  constantTimeEqual,
+  RATE_LIMIT_POLICIES,
+  sha256Hex,
+  verifySameOriginRequest,
+} from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured } from "@branchink/db";
 import { createAdminSessionCookie, getAdminEnvCredentials } from "@/lib/admin-auth";
 import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOriginRequest(request, process.env.NEXT_PUBLIC_ADMIN_URL)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   const limited = await enforceAdminRateLimit(request, RATE_LIMIT_POLICIES.authAdminLogin);
   if (limited) return limited;
   const envCreds = getAdminEnvCredentials();
@@ -39,7 +48,7 @@ export async function POST(request: NextRequest) {
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   if (isDatabaseConfigured(dbUrl)) {
     const db = getDb(dbUrl);
-    const ipHash = await sha256Hex(request.headers.get("cf-connecting-ip") ?? "localhost");
+    const ipHash = await sha256Hex(request.headers.get("cf-connecting-ip") ?? "unknown");
     await db.insert(auditLogs).values({
       id: crypto.randomUUID(),
       actorId: "env-admin",

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
-import { createCommentSchema, getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
-import { comments, getDb, isDatabaseConfigured, posts } from "@branchink/db";
+import {
+  createCommentSchema,
+  getAppLimits,
+  getPublicAppUrl,
+  RATE_LIMIT_POLICIES,
+  verifySameOriginRequest,
+} from "@branchink/core";
+import { comments, getDb, isDatabaseConfigured, posts, users } from "@branchink/db";
 import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
@@ -10,6 +16,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Comments are temporarily unavailable." }, { status: 503 });
   }
@@ -85,5 +94,27 @@ export async function POST(
     message: `@${session.handle ?? "someone"} commented on your post.`,
   });
 
-  return NextResponse.json({ ok: true, id: commentId }, { status: 201 });
+  const [authorRow] = await db
+    .select({ name: users.name, handle: users.handle })
+    .from(users)
+    .where(eq(users.id, session.sub))
+    .limit(1);
+
+  return NextResponse.json(
+    {
+      ok: true,
+      id: commentId,
+      comment: {
+        id: commentId,
+        parentCommentId: parentId,
+        depth,
+        replyType: parsed.data.replyType,
+        bodyMd: parsed.data.bodyMd,
+        authorName: authorRow?.name ?? session.handle ?? "Member",
+        authorHandle: authorRow?.handle ?? session.handle ?? "member",
+        createdAt: new Date().toISOString(),
+      },
+    },
+    { status: 201 }
+  );
 }

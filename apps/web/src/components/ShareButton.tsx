@@ -18,6 +18,7 @@ export function ShareButton({
   const [open, setOpen] = useState(false);
   const [resolvedAlign, setResolvedAlign] = useState<"left" | "right">("right");
   const [copied, setCopied] = useState(false);
+  const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,11 +55,12 @@ export function ShareButton({
     const url = getUrl();
     try {
       await navigator.clipboard.writeText(url);
+      setManualCopyUrl(null);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback for restricted clipboard contexts.
-      window.prompt("Copy link:", url);
+      // Inline fallback for restricted clipboard contexts (no native browser prompt).
+      setManualCopyUrl(url);
     }
   }
 
@@ -107,6 +109,18 @@ export function ShareButton({
             {copied ? <CheckIcon className="h-3.5 w-3.5 text-[#0f766e] dark:text-[#2dd4bf]" /> : <CopyIcon className="h-3.5 w-3.5 text-[#6b7280] dark:text-[#94a3b8]" />}
             {copied ? "Link copied!" : "Copy link"}
           </button>
+          {manualCopyUrl ? (
+            <div className="px-2 pb-1.5">
+              <input
+                type="text"
+                readOnly
+                value={manualCopyUrl}
+                aria-label="Shareable link"
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-lg border border-[#e2e5ea] bg-[#f8f9f7] px-2.5 py-1.5 font-mono text-[11px] text-[#111827] focus:border-[#0f766e] focus:outline-none dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
+              />
+            </div>
+          ) : null}
           <a
             role="menuitem"
             href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}

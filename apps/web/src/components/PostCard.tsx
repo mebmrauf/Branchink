@@ -30,6 +30,7 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
               <img
                 src={post.authorImageUrl}
                 alt={post.authorName}
+                loading="lazy"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />

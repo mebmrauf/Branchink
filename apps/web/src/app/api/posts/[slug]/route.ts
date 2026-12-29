@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { newEditionSchema, RATE_LIMIT_POLICIES, renderSafeMarkdownHtml, sha256Hex } from "@branchink/core";
+import {
+  getPublicAppUrl,
+  newEditionSchema,
+  RATE_LIMIT_POLICIES,
+  renderSafeMarkdownHtml,
+  sha256Hex,
+  verifySameOriginRequest,
+} from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
 import { getLivingPostBySlug } from "@/lib/posts";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
@@ -31,6 +38,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Publishing is temporarily unavailable." }, { status: 503 });
   }

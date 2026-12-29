@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { CommentDTO, ReplyType } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 
@@ -17,14 +16,14 @@ function toneForReply(type: ReplyType): "neutral" | "pine" | "ochre" | "rose" {
 
 export function CommentsSection({
   slug,
-  comments,
+  comments: initialComments,
   isSignedIn,
 }: {
   slug: string;
   comments: CommentDTO[];
   isSignedIn: boolean;
 }) {
-  const router = useRouter();
+  const [comments, setComments] = useState<CommentDTO[]>(initialComments);
   const [bodyMd, setBodyMd] = useState("");
   const [replyType, setReplyType] = useState<ReplyType>("general");
   const [replyToId, setReplyToId] = useState<string | null>(null);
@@ -46,7 +45,7 @@ export function CommentsSection({
         replyType,
       }),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = (await res.json()) as { error?: string; comment?: CommentDTO };
     setBusy(false);
 
     if (!res.ok) {
@@ -54,10 +53,17 @@ export function CommentsSection({
       return;
     }
 
+    if (data.comment) {
+      setComments((prev) => {
+        if (!parentId) return [...prev, data.comment!];
+        const idx = prev.findIndex((c) => c.id === parentId);
+        if (idx === -1) return [...prev, data.comment!];
+        return [...prev.slice(0, idx + 1), data.comment!, ...prev.slice(idx + 1)];
+      });
+    }
     setBodyMd("");
     setReplyToId(null);
     setFeedback("Reply posted.");
-    router.refresh();
   }
 
   return (
@@ -86,7 +92,7 @@ export function CommentsSection({
                   key={type}
                   type="button"
                   onClick={() => setReplyType(type)}
-                  className={`min-h-[30px] cursor-pointer rounded-xl border px-3 text-xs font-semibold capitalize transition-colors ${
+                  className={`min-h-[34px] cursor-pointer rounded-xl border px-3 text-xs font-semibold capitalize transition-colors ${
                     replyType === type
                       ? "border-[#0f766e] bg-[#0f766e] text-white dark:border-[#14b8a6] dark:bg-[#14b8a6] dark:text-[#042f2e]"
                       : "border-[#e2e5ea] bg-white text-[#4b5563] hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#94a3b8] dark:hover:bg-[#1e2936] dark:hover:text-[#f3f4f6]"

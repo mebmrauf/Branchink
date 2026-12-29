@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import {
   createPostSchema,
+  getPublicAppUrl,
   randomTokenHex,
   RATE_LIMIT_POLICIES,
   renderSafeMarkdownHtml,
   sha256Hex,
   slugifyTitle,
+  verifySameOriginRequest,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, postRevisions, posts, postTags, tags } from "@branchink/db";
 import { listLivingPosts } from "@/lib/posts";
@@ -40,6 +42,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "Publishing is temporarily unavailable." },

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { RATE_LIMIT_POLICIES, sha256Hex } from "@branchink/core";
+import { RATE_LIMIT_POLICIES, sha256Hex, verifySameOriginRequest } from "@branchink/core";
 import {
   auditLogs,
   getDb,
@@ -16,6 +16,9 @@ const maintenanceSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOriginRequest(request, process.env.NEXT_PUBLIC_ADMIN_URL)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   const session = await getCurrentAdminSession();
   if (!session) {
     return NextResponse.json({ error: "Admin authentication required." }, { status: 401 });
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid maintenance action." }, { status: 400 });
   }
 
-  const ipHash = await sha256Hex(request.headers.get("cf-connecting-ip") ?? "localhost");
+  const ipHash = await sha256Hex(request.headers.get("cf-connecting-ip") ?? "unknown");
   const db = getDb(dbUrl);
 
   if (parsed.data.action === "retry_outbox") {

@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CLOUDINARY_DEFAULT_FOLDER, createSignedCloudinaryUpload, RATE_LIMIT_POLICIES } from "@branchink/core";
+import {
+  CLOUDINARY_DEFAULT_FOLDER,
+  createSignedCloudinaryUpload,
+  getPublicAppUrl,
+  RATE_LIMIT_POLICIES,
+  verifySameOriginRequest,
+} from "@branchink/core";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   const session = await getCurrentWebSession();
   if (!session) {
     return NextResponse.json({ error: "Sign in to upload images." }, { status: 401 });
