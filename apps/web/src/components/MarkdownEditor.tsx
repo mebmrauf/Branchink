@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { renderSafeMarkdownHtml } from "@branchink/core/markdown";
+import type { PostVisibility } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
+import { VisibilitySelect } from "./VisibilitySelect";
 
 export function MarkdownEditor() {
   const router = useRouter();
@@ -11,7 +13,7 @@ export function MarkdownEditor() {
   const [summary, setSummary] = useState("");
   const [tags, setTags] = useState("");
   const [freshness, setFreshness] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
+  const [visibility, setVisibility] = useState<PostVisibility>("public");
   const [contentMd, setContentMd] = useState(
     `# Start with the honest problem\n\nExplain what broke, what you tried first, and what finally clicked.\n\n## Key Takeaway\n\n- Keep tutorials versioned.\n- Welcome community patches instead of burying fixes in comments.`
   );
@@ -123,17 +125,7 @@ export function MarkdownEditor() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="post-visibility">Post visibility</label>
-          <select
-            id="post-visibility"
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value as "public" | "followers" | "private")}
-            className="h-9 shrink-0 rounded-xl border border-[#e2e5ea] bg-white px-3 text-xs font-semibold leading-none text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:focus:border-[#2dd4bf]"
-          >
-            <option value="public">Public</option>
-            <option value="followers">Followers only</option>
-            <option value="private">Private</option>
-          </select>
+          <VisibilitySelect value={visibility} onChange={setVisibility} align="right" />
           <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] whitespace-nowrap transition-colors hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#e5e7eb] dark:hover:bg-[#1e2936]">
             Upload image
             <input

@@ -17,6 +17,7 @@ import {
 import { DiffView } from "./DiffView";
 import { CommentsSection } from "./CommentsSection";
 import { ShareButton } from "./ShareButton";
+import { VisibilitySelect } from "./VisibilitySelect";
 
 export function PostReader({
   post,
@@ -409,18 +410,10 @@ export function PostReader({
                     />
                     Mark as a mistake correction (adds public Corrected badge)
                   </label>
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#4b5563] dark:text-[#cbd5e1]">
-                    Visibility:
-                    <select
-                      value={edVisibility}
-                      onChange={(e) => setEdVisibility(e.target.value as "public" | "followers" | "private")}
-                      className="rounded-lg border border-[#e2e5ea] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
-                    >
-                      <option value="public">Public</option>
-                      <option value="followers">Followers only</option>
-                      <option value="private">Private</option>
-                    </select>
-                  </label>
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#4b5563] dark:text-[#cbd5e1]">
+                    <span>Visibility:</span>
+                    <VisibilitySelect value={edVisibility} onChange={setEdVisibility} align="right" />
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={() => setEditingEdition(false)}>
