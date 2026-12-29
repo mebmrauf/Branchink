@@ -1,30 +1,38 @@
 import { redirect } from "next/navigation";
-import { desc, ilike, or, sql } from "drizzle-orm";
+import { desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getAppLimits, getPublicAppUrl } from "@branchink/core";
 import { auditLogs, getDb, getOutboxStats, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
+import { ActivityLogPanel, type ActivityLogEntry } from "@/components/ActivityLogPanel";
 import { AdminHeader } from "@/components/AdminHeader";
 import { MaintenanceControls } from "@/components/MaintenanceControls";
 import { ModerationActionButton } from "@/components/ModerationControls";
 
 export const dynamic = "force-dynamic";
 
+type AuditFilter = "all" | "post" | "user" | "report" | "maintenance" | "auth";
+const VALID_AUDIT_FILTERS = new Set<AuditFilter>(["all", "post", "user", "report", "maintenance", "auth"]);
+
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; audit?: string }>;
 }) {
   const session = await getCurrentAdminSession();
   if (!session) redirect("/login");
 
-  const { q = "" } = await searchParams;
+  const { q = "", audit: rawAudit = "all" } = await searchParams;
   const query = q.trim();
+  const auditFilter: AuditFilter = VALID_AUDIT_FILTERS.has(rawAudit as AuditFilter)
+    ? (rawAudit as AuditFilter)
+    : "all";
+
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   const dbReady = isDatabaseConfigured(dbUrl);
 
   let stats = { users: 0, posts: 0, openPatches: 0, openReports: 0 };
   let outboxStats = { pending: 0, sent: 0, failed: 0 };
-  let recentAudits: Array<{ id: string; action: string; actorEmail: string; reason: string; createdAt: string }> = [];
+  let recentAudits: ActivityLogEntry[] = [];
   let openReportRows: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string }> = [];
   let userRows: Array<{
     id: string;
@@ -48,12 +56,30 @@ export default async function AdminDashboardPage({
         )
       : undefined;
 
+    const auditWhere =
+      auditFilter === "post"
+        ? eq(auditLogs.targetType, "post")
+        : auditFilter === "user"
+        ? eq(auditLogs.targetType, "user")
+        : auditFilter === "report"
+        ? eq(auditLogs.targetType, "report")
+        : auditFilter === "maintenance"
+        ? ilike(auditLogs.action, "maintenance.%")
+        : auditFilter === "auth"
+        ? or(ilike(auditLogs.action, "%login%"), ilike(auditLogs.action, "auth.%"))
+        : undefined;
+
     const [[u], [p], [pa], [r], audits, reps, fetchedUsers, outbox] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(users),
       db.select({ count: sql<number>`count(*)::int` }).from(posts),
       db.select({ count: sql<number>`count(*)::int` }).from(patches),
       db.select({ count: sql<number>`count(*)::int` }).from(reports),
-      db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limits.adminAuditRows),
+      db
+        .select()
+        .from(auditLogs)
+        .where(auditWhere)
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(limits.adminAuditRows),
       db.select().from(reports).orderBy(desc(reports.createdAt)).limit(limits.adminReportRows),
       db
         .select({
@@ -71,6 +97,33 @@ export default async function AdminDashboardPage({
         .limit(limits.adminUserRows),
       getOutboxStats(dbUrl),
     ]);
+
+    // Resolve human-readable target labels (slug / @handle) in one bounded batch.
+    const postTargetIds = Array.from(
+      new Set(audits.filter((a) => a.targetType === "post").map((a) => a.targetId))
+    );
+    const userTargetIds = Array.from(
+      new Set(audits.filter((a) => a.targetType === "user").map((a) => a.targetId))
+    );
+    const [targetPosts, targetUsers] = await Promise.all([
+      postTargetIds.length > 0
+        ? db
+            .select({ id: posts.id, slug: posts.slug })
+            .from(posts)
+            .where(inArray(posts.id, postTargetIds))
+            .limit(limits.adminAuditRows)
+        : Promise.resolve([]),
+      userTargetIds.length > 0
+        ? db
+            .select({ id: users.id, handle: users.handle })
+            .from(users)
+            .where(inArray(users.id, userTargetIds))
+            .limit(limits.adminAuditRows)
+        : Promise.resolve([]),
+    ]);
+    const postSlugMap = new Map(targetPosts.map((tp) => [tp.id, tp.slug]));
+    const userHandleMap = new Map(targetUsers.map((tu) => [tu.id, tu.handle]));
+
     outboxStats = outbox;
     stats = {
       users: u?.count ?? 0,
@@ -82,7 +135,16 @@ export default async function AdminDashboardPage({
       id: a.id,
       action: a.action,
       actorEmail: a.actorEmail,
+      targetType: a.targetType,
+      targetId: a.targetId,
+      targetLabel:
+        a.targetType === "post"
+          ? postSlugMap.get(a.targetId) ?? null
+          : a.targetType === "user"
+          ? userHandleMap.get(a.targetId) ?? null
+          : null,
       reason: a.reason,
+      ipHash: a.ipHash,
       createdAt: a.createdAt.toISOString(),
     }));
     openReportRows = reps.map((rep) => ({
@@ -134,74 +196,42 @@ export default async function AdminDashboardPage({
           ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
-          <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#f3f4f6]">Moderation Queue</h2>
-              <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
-                Latest {limits.adminReportRows}
-              </span>
-            </div>
-            {openReportRows.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
-                No reports right now.
-              </p>
-            ) : (
-              <ul className="space-y-2.5 text-xs">
-                {openReportRows.map((rep) => (
-                  <li key={rep.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
-                    <div className="flex flex-wrap justify-between gap-2 font-semibold text-[#f3f4f6]">
-                      <span className="truncate">{rep.targetType}: {rep.targetId}</span>
-                      <span className="rounded-full border border-[#92400e] bg-[#451a03]/50 px-2 py-0.5 text-[10px] uppercase text-[#fcd34d]">
-                        {rep.status}
-                      </span>
+        <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#f3f4f6]">Moderation Queue</h2>
+            <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
+              Latest {limits.adminReportRows}
+            </span>
+          </div>
+          {openReportRows.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
+              No reports right now.
+            </p>
+          ) : (
+            <ul className="space-y-2.5 text-xs">
+              {openReportRows.map((rep) => (
+                <li key={rep.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
+                  <div className="flex flex-wrap justify-between gap-2 font-semibold text-[#f3f4f6]">
+                    <span className="truncate">{rep.targetType}: {rep.targetId}</span>
+                    <span className="rounded-full border border-[#92400e] bg-[#451a03]/50 px-2 py-0.5 text-[10px] uppercase text-[#fcd34d]">
+                      {rep.status}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[#94a3b8]">{rep.reason}</p>
+                  {rep.status === "open" ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <ModerationActionButton action="resolve_report" targetId={rep.id} label="Actioned" tone="pine" />
+                      <ModerationActionButton action="dismiss_report" targetId={rep.id} label="Dismiss" />
+                      {rep.targetType === "post" ? (
+                        <ModerationActionButton action="remove_post" targetId={rep.targetId} label="Remove post" tone="danger" />
+                      ) : null}
                     </div>
-                    <p className="mt-1.5 text-[#94a3b8]">{rep.reason}</p>
-                    {rep.status === "open" ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <ModerationActionButton action="resolve_report" targetId={rep.id} label="Actioned" tone="pine" />
-                        <ModerationActionButton action="dismiss_report" targetId={rep.id} label="Dismiss" />
-                        {rep.targetType === "post" ? (
-                          <ModerationActionButton action="remove_post" targetId={rep.targetId} label="Remove post" tone="danger" />
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#f3f4f6]">Activity Log</h2>
-              <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
-                Latest {limits.adminAuditRows}
-              </span>
-            </div>
-            {recentAudits.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
-                No moderation actions yet.
-              </p>
-            ) : (
-              <ul className="space-y-2.5 text-xs">
-                {recentAudits.map((log) => (
-                  <li key={log.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
-                    <div className="flex flex-wrap justify-between gap-1 font-mono text-[11px] text-[#5eead4]">
-                      <span>{log.action}</span>
-                      <span className="text-[#64748b] tabular-nums">
-                        {new Date(log.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[#94a3b8]">
-                      {log.actorEmail}: {log.reason}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -289,6 +319,14 @@ export default async function AdminDashboardPage({
             </div>
           )}
         </section>
+
+        <ActivityLogPanel
+          entries={recentAudits}
+          activeFilter={auditFilter}
+          limit={limits.adminAuditRows}
+          query={query}
+          publicSiteUrl={publicSiteUrl}
+        />
 
         <MaintenanceControls
           pendingEmails={outboxStats.pending}

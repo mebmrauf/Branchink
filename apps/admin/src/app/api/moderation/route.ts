@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { RATE_LIMIT_POLICIES, sha256Hex } from "@branchink/core";
-import { auditLogs, getDb, isDatabaseConfigured, posts, reports, users } from "@branchink/db";
+import { auditLogs, getDb, isDatabaseConfigured, notifications, posts, reports, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
 import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
@@ -17,7 +17,7 @@ const moderationActionSchema = z.object({
     "dismiss_report",
   ]),
   targetId: z.string().min(1).max(128),
-  reason: z.string().trim().min(3, "Provide an audit reason.").max(280),
+  reason: z.string().trim().min(3, "Provide clear feedback (at least 3 characters).").max(280),
 });
 
 export async function POST(request: NextRequest) {
@@ -53,24 +53,63 @@ export async function POST(request: NextRequest) {
   let targetType = "post";
 
   switch (action) {
-    case "remove_post":
-      await db.update(posts).set({ status: "removed", updatedAt: new Date() }).where(eq(posts.id, targetId));
+    case "remove_post": {
+      const [post] = await db
+        .update(posts)
+        .set({ status: "removed", moderationNote: reason, updatedAt: new Date() })
+        .where(eq(posts.id, targetId))
+        .returning({ authorId: posts.authorId, slug: posts.slug });
+      if (post) {
+        await db.insert(notifications).values({
+          id: crypto.randomUUID(),
+          userId: post.authorId,
+          actorId: post.authorId,
+          type: "moderation",
+          entitySlug: post.slug,
+          message: `Your post was removed by a moderator: ${reason}`,
+        });
+      }
       targetType = "post";
       break;
-    case "restore_post":
-      await db.update(posts).set({ status: "published", updatedAt: new Date() }).where(eq(posts.id, targetId));
+    }
+    case "restore_post": {
+      const [post] = await db
+        .update(posts)
+        .set({ status: "published", moderationNote: null, updatedAt: new Date() })
+        .where(eq(posts.id, targetId))
+        .returning({ authorId: posts.authorId, slug: posts.slug });
+      if (post) {
+        await db.insert(notifications).values({
+          id: crypto.randomUUID(),
+          userId: post.authorId,
+          actorId: post.authorId,
+          type: "moderation",
+          entitySlug: post.slug,
+          message: `Your post was restored by a moderator: ${reason}`,
+        });
+      }
       targetType = "post";
       break;
+    }
     case "suspend_user":
-      await db.update(users).set({ status: "suspended", updatedAt: new Date() }).where(eq(users.id, targetId));
+      await db
+        .update(users)
+        .set({ status: "suspended", moderationNote: reason, updatedAt: new Date() })
+        .where(eq(users.id, targetId));
       targetType = "user";
       break;
     case "ban_user":
-      await db.update(users).set({ status: "banned", updatedAt: new Date() }).where(eq(users.id, targetId));
+      await db
+        .update(users)
+        .set({ status: "banned", moderationNote: reason, updatedAt: new Date() })
+        .where(eq(users.id, targetId));
       targetType = "user";
       break;
     case "activate_user":
-      await db.update(users).set({ status: "active", updatedAt: new Date() }).where(eq(users.id, targetId));
+      await db
+        .update(users)
+        .set({ status: "active", moderationNote: null, updatedAt: new Date() })
+        .where(eq(users.id, targetId));
       targetType = "user";
       break;
     case "resolve_report":

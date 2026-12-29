@@ -19,7 +19,7 @@ export interface CommentDTO {
 
 export interface NotificationDTO {
   id: string;
-  type: "patch" | "patch_review" | "comment" | "fork" | "follow";
+  type: "patch" | "patch_review" | "comment" | "fork" | "follow" | "moderation";
   actorHandle: string;
   actorName: string;
   entitySlug: string | null;
@@ -92,6 +92,7 @@ export interface LivingPostDTO {
   slug: string;
   status: PostStatus;
   visibility?: PostVisibility;
+  moderationNote?: string | null;
   authorHandle: string;
   authorName: string;
   authorImageUrl?: string | null;

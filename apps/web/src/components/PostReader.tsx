@@ -226,6 +226,13 @@ export function PostReader({
         </div>
       ) : null}
 
+      {post.status === "removed" || post.moderationNote ? (
+        <div className="mt-3 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-3 text-xs leading-relaxed text-[#9f1239] dark:border-[#9f1239] dark:bg-[#4c0519]/40 dark:text-[#fecdd3]">
+          <strong>Admin feedback:</strong>{" "}
+          {post.moderationNote || "This post was removed by a moderator and is currently visible only to you."}
+        </div>
+      ) : null}
+
       {outdatedCount >= getAppLimits().outdatedThreshold ? (
         <div className="mt-3 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-2.5 text-xs text-[#9a3412] dark:border-[#78350f] dark:bg-[#271709] dark:text-[#fde68a]">
           <strong>Outdated notice:</strong> {outdatedCount} readers flagged Edition v{post.editionCount} as possibly outdated. Check recent patches or propose an update.

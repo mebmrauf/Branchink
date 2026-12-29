@@ -16,7 +16,7 @@ export async function GET(
   if (!result.post) {
     return NextResponse.json({ error: "Post not found." }, { status: 404 });
   }
-  const isPublic = !result.post.visibility || result.post.visibility === "public";
+  const isPublic = (!result.post.visibility || result.post.visibility === "public") && result.post.status === "published";
   return NextResponse.json(result, {
     headers: {
       "Cache-Control": isPublic ? "public, s-maxage=60, stale-while-revalidate=300" : "private, no-store",

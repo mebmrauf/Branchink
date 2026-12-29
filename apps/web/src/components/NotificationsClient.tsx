@@ -69,7 +69,15 @@ export function NotificationsClient({ initialItems }: { initialItems: Notificati
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={!item.read ? "pine" : "neutral"}>
+                      <Badge
+                        tone={
+                          item.type === "moderation"
+                            ? "ochre"
+                            : !item.read
+                            ? "pine"
+                            : "neutral"
+                        }
+                      >
                         {item.type.replace("_", " ")}
                       </Badge>
                       <span className="text-sm text-[#111827] dark:text-[#f3f4f6]">

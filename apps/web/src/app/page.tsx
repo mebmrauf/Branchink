@@ -37,19 +37,19 @@ export default async function HomePage({
   return (
     <div className="bk-container py-[clamp(1.75rem,3.2vw,3rem)] space-y-10">
       {/* Hero section */}
-      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+      <section className="bk-hero-grid -mx-2 rounded-3xl px-2 py-6 sm:px-6 sm:py-8 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3 py-1 text-xs font-semibold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#0f766e] dark:bg-[#2dd4bf]" />
-            Open, evolving articles for everyone
+            Living writing for the modern web
           </p>
-          <h1 className="bk-serif mt-4 text-[clamp(2.15rem,4.5vw,3.4rem)] font-bold leading-[1.06] tracking-[-0.025em] text-[#111827] dark:text-[#f3f4f6]">
-            Write posts that stay accurate over time.
+          <h1 className="bk-serif mt-4 text-[clamp(2.25rem,4.9vw,3.65rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
+            Publish once.
+            <span className="block text-[#0f766e] dark:text-[#2dd4bf]">Keep it true.</span>
           </h1>
-          <p className="mt-4 max-w-[54ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-            Unlike static blogs that quietly go outdated, every BranchInk post keeps clear
-            Editions, lets readers suggest improvements for co-author credit, and supports one-click
-            forks with full credit.
+          <p className="mt-4 max-w-[52ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+            Static blogs quietly go stale. On BranchInk, every post evolves with clear Editions,
+            reader edits that earn co-author credit, and one-click forks that honor the original.
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             <Link href="/write" className="w-full sm:w-auto">

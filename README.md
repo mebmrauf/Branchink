@@ -59,11 +59,6 @@ Branchink/
 │   ├── core/           # Pure shared utilities: crypto, Zod schemas, safe Markdown, diff, headers, Resend, Turnstile
 │   ├── db/             # Drizzle schema, Neon serverless client, demo preview fixtures
 │   └── ui/             # Reusable accessible React UI primitives (Button, Badge, Card, Logo)
-├── docs/
-│   ├── design-system.md # Brand mark, 60-30-10 color system & responsive guide
-│   ├── architecture.md # System boundaries, caching & scaling roadmap
-│   ├── security.md     # Threat model & OWASP defenses
-│   └── decisions/      # Architecture Decision Records (ADRs)
 ├── scripts/
 │   └── dev-proxy.mjs   # Local host-header router for localhost:3000 & admin.localhost:3000
 └── .github/            # CI, secret-scanning workflows & PR template
@@ -121,13 +116,8 @@ npm run build:cf:admin
 
 ---
 
-## Documentation
+## Contributing
 
-- [Cloudflare Workers Deployment](docs/deployment.md)
-- [Design System & Brand Guide](docs/design-system.md)
-- [Architecture & Scaling](docs/architecture.md)
-- [Security & Threat Model](docs/security.md)
-- [Architecture Decision Records (ADRs)](docs/decisions/)
-- [Contributing & PR Workflow](CONTRIBUTING.md)
+See [Contributing & PR Workflow](CONTRIBUTING.md).
 
 *Note: The original PHP/MySQL prototype (`UngaBunga-Blog`) is preserved on branch `legacy/php-v1` and tag `v0-legacy-php`.*

@@ -56,6 +56,15 @@ body {
   letter-spacing: -0.025em;
 }
 
+.bk-hero-grid {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .bk-hero-grid {
+  background-image: radial-gradient(rgba(45, 212, 191, 0.12) 1px, transparent 1px);
+}
+
 .bk-container {
   width: min(94%, 82rem);
   margin-inline: auto;
