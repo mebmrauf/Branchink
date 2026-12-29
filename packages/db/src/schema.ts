@@ -16,6 +16,7 @@ export const userRoleEnum = pgEnum("user_role", ["reader", "author", "moderator"
 export const userStatusEnum = pgEnum("user_status", ["active", "suspended", "banned"]);
 export const trustTierEnum = pgEnum("trust_tier", ["new", "member", "trusted"]);
 export const postStatusEnum = pgEnum("post_status", ["draft", "published", "archived", "removed"]);
+export const postVisibilityEnum = pgEnum("post_visibility", ["public", "followers", "private"]);
 export const patchTypeEnum = pgEnum("patch_type", ["correction", "update", "addition", "source", "counterpoint"]);
 export const patchStatusEnum = pgEnum("patch_status", ["open", "accepted", "rejected", "superseded", "withdrawn"]);
 export const replyTypeEnum = pgEnum("reply_type", ["question", "experience", "counterpoint", "general"]);
@@ -102,6 +103,7 @@ export const posts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     slug: text("slug").notNull(),
     status: postStatusEnum("status").notNull().default("published"),
+    visibility: postVisibilityEnum("visibility").notNull().default("public"),
     currentRevisionId: text("current_revision_id"),
     editionCount: integer("edition_count").notNull().default(1),
     forkedFromPostId: text("forked_from_post_id"),

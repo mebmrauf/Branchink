@@ -64,6 +64,8 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {post.visibility === "followers" ? <Badge tone="ochre">Followers</Badge> : null}
+          {post.visibility === "private" ? <Badge tone="rose">Private</Badge> : null}
           <Badge tone="pine">Edition {post.editionCount}</Badge>
           {hasCorrection ? <Badge tone="ochre">Corrected</Badge> : null}
           {openPatchCount > 0 ? (

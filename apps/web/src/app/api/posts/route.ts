@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
       authorId: session.sub,
       slug,
       status: "published",
+      visibility: parsed.data.visibility,
       currentRevisionId: revisionId,
       editionCount: 1,
       rootPostId: postId,

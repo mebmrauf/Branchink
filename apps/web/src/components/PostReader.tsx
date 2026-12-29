@@ -48,6 +48,9 @@ export function PostReader({
   const [edContent, setEdContent] = useState(latestEdition.contentMd);
   const [changeNote, setChangeNote] = useState("");
   const [isMistakeCorrection, setIsMistakeCorrection] = useState(false);
+  const [edVisibility, setEdVisibility] = useState<"public" | "followers" | "private">(
+    post.visibility ?? "public"
+  );
 
   const activeEdition = useMemo(
     () => post.revisions.find((r) => r.editionNumber === selectedEditionNum) ?? latestEdition,
@@ -115,6 +118,7 @@ export function PostReader({
         contentMd: edContent,
         changeNote,
         isMistakeCorrection,
+        visibility: edVisibility,
       }),
     });
     const data = (await res.json()) as { editionNumber?: number; error?: string };
@@ -241,6 +245,8 @@ export function PostReader({
         {/* Main Article Column */}
         <article className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
+            {post.visibility === "followers" ? <Badge tone="ochre">Followers only</Badge> : null}
+            {post.visibility === "private" ? <Badge tone="rose">Private</Badge> : null}
             <Badge tone="pine">Edition v{activeEdition.editionNumber} of {post.editionCount}</Badge>
             {activeEdition.isMistakeCorrection ? <Badge tone="ochre">Correction logged</Badge> : null}
             {activeEdition.sourcePatchId ? <Badge tone="neutral">Community patch merged</Badge> : null}
@@ -370,15 +376,29 @@ export function PostReader({
                   minLength={5}
                   className="w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
                 />
-                <label className="flex items-center gap-2 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
-                  <input
-                    type="checkbox"
-                    checked={isMistakeCorrection}
-                    onChange={(e) => setIsMistakeCorrection(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#e2e5ea] accent-[#0f766e]"
-                  />
-                  Mark as a mistake correction (adds public Corrected badge)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-xs text-[#4b5563] dark:text-[#cbd5e1]">
+                    <input
+                      type="checkbox"
+                      checked={isMistakeCorrection}
+                      onChange={(e) => setIsMistakeCorrection(e.target.checked)}
+                      className="h-4 w-4 rounded border-[#e2e5ea] accent-[#0f766e]"
+                    />
+                    Mark as a mistake correction (adds public Corrected badge)
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#4b5563] dark:text-[#cbd5e1]">
+                    Visibility:
+                    <select
+                      value={edVisibility}
+                      onChange={(e) => setEdVisibility(e.target.value as "public" | "followers" | "private")}
+                      className="rounded-lg border border-[#e2e5ea] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6]"
+                    >
+                      <option value="public">Public</option>
+                      <option value="followers">Followers only</option>
+                      <option value="private">Private</option>
+                    </select>
+                  </label>
+                </div>
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={() => setEditingEdition(false)}>
                     Cancel
