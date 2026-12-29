@@ -95,7 +95,7 @@ export default async function AdminDashboardPage({
     <div className="min-h-screen">
       <AdminHeader email={session.email} publicSiteUrl={publicSiteUrl} />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="bk-container space-y-6 py-[clamp(1.75rem,3vw,2.75rem)] sm:space-y-8">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#f7f5f0]">
             Moderation &amp; Security Overview

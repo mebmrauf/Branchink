@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Navbar userEmail={session?.email ?? null} userHandle={session?.handle ?? null} />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-stone-200/80 bg-white/60 py-8 mt-16 dark:border-[#252e38] dark:bg-[#101418]">
-          <div className="mx-auto max-w-5xl px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-[#9aa4ae]">
+          <div className="bk-container flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-[#9aa4ae]">
             <p>© {new Date().getUTCFullYear()} BranchInk. Living, forkable posts.</p>
             <div className="flex flex-wrap items-center gap-4">
               <a href="/search" className="hover:text-[#14181c] dark:hover:text-[#f7f5f0]">Search</a>

@@ -66,7 +66,7 @@ export default async function AuthorProfilePage({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
+    <div className="bk-container py-[clamp(1.75rem,3vw,2.75rem)] space-y-8">
       <Link href="/" className="text-xs font-medium text-[#52524e] hover:text-[#14181c] dark:text-[#9aa4ae] dark:hover:text-[#f7f5f0]">
         ← Back to index
       </Link>
