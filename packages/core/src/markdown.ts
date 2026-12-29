@@ -46,7 +46,7 @@ function renderInline(raw: string): string {
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   // Italic: *text*
   out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-  // Links: [label](url) — only allow safe protocols.
+  // Links: [label](url). Only allow safe protocols.
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, encodedUrl: string) => {
     const unescaped = encodedUrl.replace(/&amp;/g, "&");
     if (!isSafeUrl(unescaped)) return label;

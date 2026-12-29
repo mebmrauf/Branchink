@@ -143,11 +143,11 @@ Do not assume Hyperdrive automatically places compute beside your database. Pin 
         anchorBlockId: "b-5",
         originalExcerpt: "Because published blog editions never mutate, we cache every edition URL aggressively at the edge.",
         proposedExcerpt: "Do not assume Hyperdrive automatically places compute beside your database. Pin Workers Placement to match your Neon region (ap-southeast-1 Singapore for South Asia).",
-        rationale: "Many readers mix up connection pooling with compute placement — calling this out prevents unnecessary RTT spikes on write routes.",
+        rationale: "Many readers mix up connection pooling with compute placement. Calling this out prevents unnecessary RTT spikes on write routes.",
         status: "accepted",
         authorHandle: "tania",
         authorName: "Tania Rahman",
-        reviewNote: "Great catch — merged into Edition 3!",
+        reviewNote: "Great catch. Merged into Edition 3.",
         createdAt: "2026-12-26T08:15:00.000Z",
       },
       {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card } from "@branchink/ui";
+import { Badge } from "@branchink/ui";
 import type { LivingPostDTO } from "@branchink/core";
 
 export function PostCard({ post }: { post: LivingPostDTO }) {
@@ -10,54 +10,61 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
   const openPatchCount = post.patches.filter((p) => p.status === "open").length;
 
   return (
-    <Card className="p-6 transition-shadow hover:shadow-md">
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <Badge tone="emerald">v{post.editionCount}</Badge>
-        {hasCorrection ? <Badge tone="amber">Mistake corrected</Badge> : null}
+    <article className="group border-b border-[#e4e0d8] py-6 first:pt-2 last:border-b-0 sm:py-7">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2">
+        <Badge tone="pine">v{post.editionCount}</Badge>
+        {hasCorrection ? <Badge tone="ochre">Correction logged</Badge> : null}
         {post.forkedFrom ? (
-          <Badge tone="neutral">Forked from @{post.forkedFrom.authorHandle} v{post.forkedFrom.editionNumber}</Badge>
+          <Badge tone="neutral">Fork of @{post.forkedFrom.authorHandle} v{post.forkedFrom.editionNumber}</Badge>
         ) : null}
         {openPatchCount > 0 ? <Badge tone="neutral">{openPatchCount} open patch</Badge> : null}
-        <span className="ml-auto text-xs text-stone-400">
-          {new Date(post.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
-        </span>
+        <time className="text-xs text-[#73706a] tabular-nums sm:ml-auto">
+          {new Date(post.updatedAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </time>
       </div>
 
-      <Link href={`/posts/${post.slug}`} className="group block">
-        <h2 className="text-xl font-semibold tracking-tight text-stone-900 group-hover:text-teal-800 transition-colors">
+      <Link href={`/posts/${post.slug}`} className="block focus-visible:outline-none">
+        <h2 className="bk-serif text-xl sm:text-2xl font-bold tracking-[-0.02em] leading-snug text-[#14181c] transition-colors group-hover:text-[#134e4a]">
           {latest.title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-600">{latest.summary}</p>
+        <p className="mt-2 max-w-2xl text-sm sm:text-[15px] leading-relaxed text-[#52524e]">
+          {latest.summary}
+        </p>
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-3.5 flex flex-wrap gap-1.5">
         {post.freshnessStack.slice(0, 3).map((item) => (
           <span
             key={item}
-            className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600"
+            className="rounded border border-[#e4e0d8] bg-[#efece6] px-2 py-0.5 text-[11px] font-medium text-[#52524e]"
           >
-            Verified: {item}
+            {item}
           </span>
         ))}
       </div>
 
-      <div className="mt-5 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-stone-800">{post.authorName}</span>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-[#73706a]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-semibold text-[#14181c]">{post.authorName}</span>
           <span>@{post.authorHandle}</span>
           {post.coauthors.length > 0 ? (
-            <span className="text-teal-700">+ {post.coauthors.length} co-author</span>
+            <span className="font-medium text-[#134e4a]">+{post.coauthors.length} co-author</span>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
           <span title="Writing Trail">
-            {post.writingTrail.sessions} sessions · {post.writingTrail.minutes}m
+            {post.writingTrail.sessions} sess / {post.writingTrail.minutes}m
           </span>
           <span>{post.patchCount} patches</span>
           <span>{post.forkCount} forks</span>
         </div>
       </div>
-    </Card>
+    </article>
   );
 }

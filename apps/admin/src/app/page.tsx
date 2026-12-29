@@ -53,73 +53,75 @@ export default async function AdminDashboardPage() {
     <div className="min-h-screen">
       <AdminHeader email={session.email} />
 
-      <main className="mx-auto max-w-6xl px-6 py-10 space-y-8">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Moderation &amp; Security Overview</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Running on isolated origin <code className="font-mono text-teal-300">admin.localhost:3000</code> (prod:{" "}
-            <code className="font-mono text-teal-300">admin.branchink.bmrauf.me</code>).
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#f7f5f0]">
+            Moderation &amp; Security Overview
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-[#9aa4ae]">
+            Isolated origin: <code className="font-mono text-[#2dd4bf]">admin.localhost:3000</code> (production:{" "}
+            <code className="font-mono text-[#2dd4bf]">admin.branchink.bmrauf.me</code>).
           </p>
         </div>
 
         {!dbReady ? (
-          <div className="rounded-xl border border-amber-700/60 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
-            <strong>Neon DB not connected yet:</strong> Add <code className="font-mono">DATABASE_URL</code> (and optionally{" "}
+          <div className="rounded-lg border border-[#78350f] bg-[#271709] px-4 py-3 text-xs leading-relaxed text-[#fde68a]">
+            <strong>Neon DB not connected yet.</strong> Add <code className="font-mono">DATABASE_URL</code> (and optionally{" "}
             <code className="font-mono">ADMIN_DATABASE_URL</code>) to <code className="font-mono">.env</code> and run{" "}
-            <code className="font-mono">npm run db:push</code> to populate live stats, reports, and audit logs.
+            <code className="font-mono">npm run db:push</code> to load live metrics, reports, and audit logs.
           </div>
         ) : null}
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             { label: "Users", value: stats.users },
             { label: "Living Posts", value: stats.posts },
             { label: "Patches", value: stats.openPatches },
             { label: "Reports", value: stats.openReports },
           ].map((card) => (
-            <div key={card.label} className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{card.label}</p>
-              <p className="mt-2 text-3xl font-bold text-white">{card.value}</p>
+            <div key={card.label} className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9aa4ae]">{card.label}</p>
+              <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-[#f7f5f0] tabular-nums">{card.value}</p>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-sm font-semibold text-white mb-3">Moderation Queue</h2>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+          <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Moderation Queue</h2>
             {openReportRows.length === 0 ? (
-              <p className="text-xs text-slate-500">No reports in queue.</p>
+              <p className="text-xs text-[#7c8794]">No reports in queue.</p>
             ) : (
               <ul className="space-y-2.5 text-xs">
                 {openReportRows.map((rep) => (
-                  <li key={rep.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                    <div className="flex justify-between font-medium text-slate-200">
-                      <span>{rep.targetType}: {rep.targetId}</span>
-                      <span className="text-amber-300">{rep.status}</span>
+                  <li key={rep.id} className="rounded-lg border border-[#252e38] bg-[#101418] p-3">
+                    <div className="flex flex-wrap justify-between gap-2 font-medium text-[#e7e5e0]">
+                      <span className="truncate">{rep.targetType}: {rep.targetId}</span>
+                      <span className="text-[#fbbf24]">{rep.status}</span>
                     </div>
-                    <p className="mt-1 text-slate-400">{rep.reason}</p>
+                    <p className="mt-1 text-[#9aa4ae]">{rep.reason}</p>
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-sm font-semibold text-white mb-3">Immutable Audit Log</h2>
+          <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+            <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Immutable Audit Log</h2>
             {recentAudits.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                Audit events will appear here automatically once Neon is connected.
+              <p className="text-xs text-[#7c8794]">
+                Audit events appear here automatically once Neon is connected.
               </p>
             ) : (
               <ul className="space-y-2.5 text-xs">
                 {recentAudits.map((log) => (
-                  <li key={log.id} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                    <div className="flex justify-between font-mono text-teal-300">
+                  <li key={log.id} className="rounded-lg border border-[#252e38] bg-[#101418] p-3">
+                    <div className="flex flex-wrap justify-between gap-1 font-mono text-[#2dd4bf]">
                       <span>{log.action}</span>
-                      <span className="text-slate-500">{new Date(log.createdAt).toLocaleString()}</span>
+                      <span className="text-[#7c8794] tabular-nums">{new Date(log.createdAt).toLocaleString()}</span>
                     </div>
-                    <p className="mt-1 text-slate-400">
-                      {log.actorEmail} — {log.reason}
+                    <p className="mt-1 text-[#9aa4ae]">
+                      {log.actorEmail}: {log.reason}
                     </p>
                   </li>
                 ))}
@@ -128,19 +130,19 @@ export default async function AdminDashboardPage() {
           </section>
         </div>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-          <h2 className="text-sm font-semibold text-white mb-3">Active Security Controls</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-300">
+        <section className="rounded-xl border border-[#252e38] bg-[#171d23] p-4 sm:p-5">
+          <h2 className="mb-3 text-sm font-semibold text-[#f7f5f0]">Active Security Controls</h2>
+          <div className="grid grid-cols-1 gap-2.5 text-xs text-[#c5ccd4] sm:grid-cols-2 lg:grid-cols-3">
             {[
               "Separate Next.js Worker deployment",
               "Host-only SameSite=Strict cookie",
               "Separate ADMIN_SESSION_SECRET",
               "Constant-time credential verification",
-              "No indexing (X-Robots / robots: noindex)",
+              "Search indexing disabled (noindex)",
               "Cloudflare Zero Trust Access ready",
             ].map((item) => (
-              <div key={item} className="rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-teal-400" />
+              <div key={item} className="flex items-center gap-2 rounded-lg border border-[#252e38] bg-[#101418] px-3 py-2.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#14b8a6]" />
                 <span>{item}</span>
               </div>
             ))}

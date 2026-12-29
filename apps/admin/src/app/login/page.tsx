@@ -34,58 +34,58 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900/90 p-7 shadow-2xl">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+      <div className="w-full max-w-sm rounded-xl border border-[#252e38] bg-[#171d23] p-6 sm:p-7">
         <div className="mb-6">
           <Logo inverted subtitle="Admin Console" />
         </div>
 
-        <h1 className="text-lg font-semibold text-white">Isolated Admin Sign In</h1>
-        <p className="mt-1 text-xs text-slate-400">
-          Credentials are verified exclusively against <code className="font-mono text-teal-300">ADMIN_EMAIL</code> and{" "}
-          <code className="font-mono text-teal-300">ADMIN_PASSWORD</code> in <code className="font-mono">.env</code>.
+        <h1 className="text-lg font-semibold tracking-tight text-[#e7e5e0]">Isolated Admin Sign In</h1>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#9aa4ae]">
+          Verified against <code className="font-mono text-[#2dd4bf]">ADMIN_EMAIL</code> and{" "}
+          <code className="font-mono text-[#2dd4bf]">ADMIN_PASSWORD</code> from <code className="font-mono">.env</code>.
         </p>
 
         {error ? (
-          <div className="mt-4 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+          <div className="mt-4 rounded-lg border border-[#7f1d1d] bg-[#2a1216] px-3 py-2 text-xs text-[#fecdd3]">
             {error}
           </div>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-slate-300">Admin Email</span>
+            <span className="font-medium text-[#c5ccd4]">Admin Email</span>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
+              className="w-full min-h-[42px] rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-2 text-sm text-[#e7e5e0] focus:border-[#14b8a6] focus:outline-none"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-slate-300">Password</span>
+            <span className="font-medium text-[#c5ccd4]">Password</span>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
+              className="w-full min-h-[42px] rounded-lg border border-[#2f3a47] bg-[#101418] px-3 py-2 text-sm text-[#e7e5e0] focus:border-[#14b8a6] focus:outline-none"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-teal-600 py-2.5 text-sm font-medium text-white transition-colors hover:bg-teal-500 disabled:opacity-50"
+            className="min-h-[42px] w-full rounded-lg bg-[#134e4a] py-2.5 text-sm font-medium text-[#f7f5f0] transition-colors hover:bg-[#0f766e] active:scale-[0.98] disabled:opacity-50"
           >
             {busy ? "Verifying..." : "Sign in to Admin Console"}
           </button>
         </form>
 
-        <p className="mt-5 text-[11px] text-slate-500">
-          Host-only <code className="font-mono">SameSite=Strict</code> session · Zero cookies shared with public site.
+        <p className="mt-5 text-[11px] leading-relaxed text-[#7c8794]">
+          Host-only <code className="font-mono">SameSite=Strict</code> session. Zero cookies shared with public site.
         </p>
       </div>
     </main>

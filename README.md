@@ -1,6 +1,6 @@
 # Branchink
 
-> **Living, forkable posts — Git-style evolution for human writing, without GitHub's friction.**
+> **Living, forkable posts: Git-style evolution for human writing, without GitHub's friction.**
 
 Traditional blogs freeze tutorials and essays in time: mistakes stay unfixed, updates happen silently, and corrections get buried in dead comment sections. **Branchink** turns every post into a **living document** with immutable Editions, inline visual diffs, paragraph-anchored community Patches, post Forks with lineage, freshness stamps, and an opt-in Writing Trail.
 
@@ -11,10 +11,10 @@ Traditional blogs freeze tutorials and essays in time: mistakes stay unfixed, up
 | Problem with normal blogs | How Branchink solves it |
 | :--- | :--- |
 | Tutorials rot silently | **Editions** (`v1`, `v2`, …) with required *"What changed & why"* changelogs and *"Mistake corrected"* badges |
-| Fixes get buried in comments | **Inline Patches** — highlight any paragraph to propose a fix/update/source; author accepts with automatic co-author credit |
+| Fixes get buried in comments | **Inline Patches**: highlight any paragraph to propose a fix/update/source; author accepts with automatic co-author credit |
 | Hard to explore alternative takes | **One-click Fork** with tracked lineage (`root_post_id` → fork tree) |
-| Flood of AI-generated slop | **Writing Trail** — compact drafting snapshots & session history captured in the editor (no flaky AI detectors) |
-| Outdated stack advice | **Freshness Stamps** — *"Verified on [stack] · [date]"* + reader outdated flags |
+| Flood of AI-generated slop | **Writing Trail**: compact drafting snapshots & session history captured in the editor (no flaky AI detectors) |
+| Outdated stack advice | **Freshness Stamps**: *"Verified on [stack] · [date]"* + reader outdated flags |
 
 ---
 
@@ -56,6 +56,7 @@ Branchink/
 │   ├── db/             # Drizzle schema, Neon serverless client, demo preview fixtures
 │   └── ui/             # Reusable accessible React UI primitives (Button, Badge, Card, Logo)
 ├── docs/
+│   ├── design-system.md # Brand mark, 60-30-10 color system & responsive guide
 │   ├── architecture.md # System boundaries, caching & scaling roadmap
 │   ├── security.md     # Threat model & OWASP defenses
 │   └── decisions/      # Architecture Decision Records (ADRs)
@@ -78,10 +79,10 @@ npm install
 cp .env.example .env
 ```
 Fill in at minimum:
-- `DATABASE_URL` — your Neon PostgreSQL connection string (Singapore / `ap-southeast-1`)
-- `SESSION_SECRET` & `ADMIN_SESSION_SECRET` — generate with `openssl rand -hex 32`
-- `ADMIN_EMAIL` & `ADMIN_PASSWORD` — credentials for `admin.localhost:3000`
-- `RESEND_API_KEY` — for Day-1 email verification
+- `DATABASE_URL`: your Neon PostgreSQL connection string (Singapore / `ap-southeast-1`)
+- `SESSION_SECRET` & `ADMIN_SESSION_SECRET`: generate with `openssl rand -hex 32`
+- `ADMIN_EMAIL` & `ADMIN_PASSWORD`: credentials for `admin.localhost:3000`
+- `RESEND_API_KEY`: for Day-1 email verification
 
 > **Preview Mode:** Both apps run immediately even before `DATABASE_URL` is configured, displaying curated read-only sample living posts so you can explore Editions, visual diffs, lineage, and the editor right away. Write operations cleanly return `503` until `DATABASE_URL` is connected.
 
@@ -118,6 +119,7 @@ npm run build:cf:admin
 
 ## Documentation
 
+- [Design System & Brand Guide](docs/design-system.md)
 - [Architecture & Scaling](docs/architecture.md)
 - [Security & Threat Model](docs/security.md)
 - [Architecture Decision Records (ADRs)](docs/decisions/)

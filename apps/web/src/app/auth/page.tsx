@@ -35,20 +35,20 @@ export default function AuthPage() {
       return;
     }
 
-    setStatus({ kind: "ok", text: data.message ?? "Signed in! Redirecting..." });
+    setStatus({ kind: "ok", text: data.message ?? "Signed in. Redirecting..." });
     router.refresh();
     router.push("/");
   }
 
   return (
-    <div className="mx-auto max-w-md px-5 py-14">
-      <Card className="p-7">
-        <div className="flex rounded-lg bg-stone-100 p-1 mb-6 text-sm font-medium">
+    <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
+      <Card className="p-6 sm:p-7">
+        <div className="mb-6 flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-1 text-sm font-medium">
           <button
             type="button"
             onClick={() => setMode("login")}
-            className={`flex-1 rounded-md py-1.5 transition-colors ${
-              mode === "login" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500"
+            className={`min-h-[38px] flex-1 rounded-md transition-colors ${
+              mode === "login" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"
             }`}
           >
             Sign in
@@ -56,20 +56,20 @@ export default function AuthPage() {
           <button
             type="button"
             onClick={() => setMode("register")}
-            className={`flex-1 rounded-md py-1.5 transition-colors ${
-              mode === "register" ? "bg-white text-stone-900 shadow-sm" : "text-stone-500"
+            className={`min-h-[38px] flex-1 rounded-md transition-colors ${
+              mode === "register" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"
             }`}
           >
             Create account
           </button>
         </div>
 
-        <h1 className="text-xl font-bold tracking-tight text-stone-900">
+        <h1 className="bk-serif text-2xl font-bold tracking-tight text-[#14181c]">
           {mode === "login" ? "Welcome back" : "Join Branchink"}
         </h1>
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs leading-relaxed text-[#52524e]">
           {mode === "register"
-            ? "Passwords require at least 8 characters. Verification email sent via Resend."
+            ? "Passwords require at least 8 characters. Verification email is sent via Resend."
             : "Sign in with your Branchink email and password."}
         </p>
 
@@ -77,8 +77,8 @@ export default function AuthPage() {
           <div
             className={`mt-4 rounded-lg border px-3 py-2 text-xs ${
               status.kind === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                ? "border-[#f0c7d3] bg-[#fcebef] text-[#881337]"
+                : "border-[#c8dad6] bg-[#e8f0ee] text-[#134e4a]"
             }`}
           >
             {status.text}
@@ -89,41 +89,41 @@ export default function AuthPage() {
           {mode === "register" ? (
             <>
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-stone-700">Full Name</span>
+                <span className="font-medium text-[#52524e]">Full Name</span>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                  className="w-full min-h-[42px] rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
                 />
               </label>
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-stone-700">Handle</span>
+                <span className="font-medium text-[#52524e]">Handle</span>
                 <input
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
                   placeholder="your-handle"
                   required
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+                  className="w-full min-h-[42px] rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
                 />
               </label>
             </>
           ) : null}
 
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-stone-700">Email</span>
+            <span className="font-medium text-[#52524e]">Email</span>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="w-full min-h-[42px] rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>
 
           <label className="block space-y-1 text-xs">
-            <span className="font-medium text-stone-700">Password</span>
+            <span className="font-medium text-[#52524e]">Password</span>
             <input
               type="password"
               value={password}
@@ -131,17 +131,17 @@ export default function AuthPage() {
               required
               minLength={mode === "register" ? 8 : 1}
               autoComplete={mode === "register" ? "new-password" : "current-password"}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="w-full min-h-[42px] rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>
 
-          <Button type="submit" disabled={busy} className="w-full mt-2">
+          <Button type="submit" disabled={busy} className="mt-2 w-full">
             {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-[11px] text-stone-400">
-          GitHub &amp; Google OAuth (free tier) plug in cleanly once client IDs are added to <code className="font-mono">.env</code>.
+        <p className="mt-5 text-center text-[11px] text-[#73706a]">
+          GitHub and Google OAuth (free tiers) enable automatically once added to <code className="font-mono">.env</code>.
         </p>
       </Card>
     </div>

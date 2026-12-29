@@ -4,7 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { getCurrentWebSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Branchink — Living, Forkable Posts",
+  title: "Branchink: Living, Forkable Posts",
   description: "Git-style evolution for human writing, without GitHub's friction.",
 };
 

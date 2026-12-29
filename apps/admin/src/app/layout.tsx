@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Branchink Admin — Isolated Console",
+  title: "Branchink Admin: Isolated Console",
   description: "Moderation, audit logs, and security console for Branchink.",
   robots: { index: false, follow: false },
 };

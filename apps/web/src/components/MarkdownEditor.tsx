@@ -68,20 +68,32 @@ export function MarkdownEditor() {
 
   return (
     <form onSubmit={handlePublish} className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Badge tone="emerald">Edition v1</Badge>
-          <span className="text-xs text-stone-500">
-            Writing Trail: <strong>{snapshots}</strong> snapshots · <strong>{minutes}m</strong> active
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="pine">Edition v1</Badge>
+          <span className="font-mono text-xs text-[#73706a] tabular-nums">
+            Trail: <strong className="text-[#14181c]">{snapshots}</strong> snapshots,{" "}
+            <strong className="text-[#14181c]">{minutes}m</strong>
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant={tab === "write" ? "secondary" : "ghost"} size="sm" onClick={() => setTab("write")}>
-            Write
-          </Button>
-          <Button variant={tab === "preview" ? "secondary" : "ghost"} size="sm" onClick={() => setTab("preview")}>
-            Safe Preview
-          </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setTab("write")}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "write" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+            >
+              Write
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("preview")}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "preview" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+            >
+              Preview
+            </button>
+          </div>
           <Button type="submit" size="sm" disabled={busy}>
             {busy ? "Publishing..." : "Publish Edition v1"}
           </Button>
@@ -89,60 +101,71 @@ export function MarkdownEditor() {
       </div>
 
       {message ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs text-[#9a3412]">
           {message}
         </div>
       ) : null}
 
-      <Card className="p-6 space-y-4">
+      <Card className="space-y-4 p-4 sm:p-6">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Title of your living post..."
+          placeholder="Title of your living post"
           required
-          className="w-full text-2xl font-bold tracking-tight text-stone-900 placeholder:text-stone-400 focus:outline-none"
+          className="bk-serif w-full text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] placeholder:text-[#a8a29e] focus:outline-none"
         />
         <input
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          placeholder="One-sentence summary (shown in the feed and diffs)..."
+          placeholder="One-sentence summary shown in the index and diff header"
           required
-          className="w-full border-b border-stone-200 pb-3 text-sm text-stone-700 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+          className="w-full border-b border-[#e4e0d8] pb-3 text-sm text-[#52524e] placeholder:text-[#a8a29e] focus:border-[#134e4a] focus:outline-none"
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
           <label className="space-y-1">
-            <span className="font-medium text-stone-600">Tags (comma-separated)</span>
+            <span className="font-medium text-[#52524e]">Tags (comma-separated)</span>
             <input
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              className="w-full rounded-lg border border-stone-200 px-3 py-2 focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>
           <label className="space-y-1">
-            <span className="font-medium text-stone-600">Freshness Stamp (stack tested on)</span>
+            <span className="font-medium text-[#52524e]">Freshness Stamp (stack tested on)</span>
             <input
               value={freshness}
               onChange={(e) => setFreshness(e.target.value)}
-              className="w-full rounded-lg border border-stone-200 px-3 py-2 focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
             />
           </label>
         </div>
 
-        {tab === "write" ? (
-          <textarea
-            value={contentMd}
-            onChange={(e) => setContentMd(e.target.value)}
-            rows={16}
-            required
-            className="w-full rounded-xl border border-stone-200 bg-stone-50/50 p-4 font-mono text-sm leading-relaxed text-stone-800 focus:border-teal-600 focus:bg-white focus:outline-none"
-          />
-        ) : (
-          <div
-            className="bk-prose min-h-[320px] rounded-xl border border-stone-200 bg-white p-5"
-            dangerouslySetInnerHTML={{ __html: previewHtml }}
-          />
-        )}
+        {/* Side-by-side on desktop, tabbed on mobile/tablet */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className={tab === "write" ? "block" : "hidden lg:block"}>
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+              Markdown Source
+            </div>
+            <textarea
+              value={contentMd}
+              onChange={(e) => setContentMd(e.target.value)}
+              rows={16}
+              required
+              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className={tab === "preview" ? "block" : "hidden lg:block"}>
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+              Escaped Safe Preview
+            </div>
+            <div
+              className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
+          </div>
+        </div>
       </Card>
     </form>
   );
