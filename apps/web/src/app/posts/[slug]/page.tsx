@@ -18,7 +18,8 @@ export async function generateMetadata({
   if (!post) return { title: "Post not found" };
   const latest = post.revisions.at(-1);
   if (!latest) return { title: "Post not found" };
-  const isPrivateOrFollowers = post.visibility && post.visibility !== "public";
+  const isPrivateOrFollowers =
+    (post.visibility && post.visibility !== "public") || post.status !== "published";
 
   const baseUrl = getPublicAppUrl();
   const canonicalUrl = baseUrl ? `${baseUrl}/posts/${post.slug}` : `/posts/${post.slug}`;

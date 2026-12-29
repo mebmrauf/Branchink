@@ -313,9 +313,12 @@ export async function getLivingPostBySlug(
     .where(eq(posts.slug, slug))
     .limit(1);
 
-  if (!row || row.post.status !== "published") return { post: null, mode: "neon" };
+  if (!row) return { post: null, mode: "neon" };
 
   const isOwner = Boolean(viewerUserId && viewerUserId === row.post.authorId);
+  if (row.post.status !== "published" && !(row.post.status === "removed" && isOwner)) {
+    return { post: null, mode: "neon" };
+  }
   if (row.post.visibility === "private" && !isOwner) {
     return { post: null, mode: "neon" };
   }
@@ -476,6 +479,7 @@ export async function getLivingPostBySlug(
       slug: row.post.slug,
       status: row.post.status,
       visibility: row.post.visibility,
+      moderationNote: isOwner ? row.post.moderationNote ?? null : null,
       authorHandle: row.authorHandle,
       authorName: row.authorName,
       editionCount: row.post.editionCount,
