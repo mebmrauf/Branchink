@@ -42,7 +42,7 @@ export default async function AuthorProfilePage({
   if (!profile) notFound();
 
   const isOwnProfile = session?.handle === profile.handle;
-  let ownAccount: { email: string; pendingEmail: string | null; emailVerified: boolean } | null = null;
+  let ownAccount: { email: string; pendingEmail: string | null; emailVerified: boolean; hasPassword: boolean } | null = null;
   if (isOwnProfile && session && mode === "neon" && isDatabaseConfigured()) {
     const db = getDb();
     const [row] = await db
@@ -50,11 +50,19 @@ export default async function AuthorProfilePage({
         email: users.email,
         pendingEmail: users.pendingEmail,
         emailVerified: users.emailVerified,
+        passwordHash: users.passwordHash,
       })
       .from(users)
       .where(eq(users.id, session.sub))
       .limit(1);
-    if (row) ownAccount = row;
+    if (row) {
+      ownAccount = {
+        email: row.email,
+        pendingEmail: row.pendingEmail,
+        emailVerified: row.emailVerified,
+        hasPassword: Boolean(row.passwordHash),
+      };
+    }
   }
 
   return (
@@ -116,6 +124,7 @@ export default async function AuthorProfilePage({
           initialEmail={ownAccount.email}
           initialPendingEmail={ownAccount.pendingEmail}
           emailVerified={ownAccount.emailVerified}
+          hasPassword={ownAccount.hasPassword}
           initialBio={profile.bio}
           initialImageUrl={profile.imageUrl}
         />

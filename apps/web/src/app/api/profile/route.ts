@@ -18,6 +18,7 @@ import {
   emailVerificationTokens,
   getDb,
   isDatabaseConfigured,
+  oauthAccounts,
   passwordResetTokens,
   patches,
   postCoauthors,
@@ -263,13 +264,18 @@ export async function DELETE(request: NextRequest) {
     .where(eq(users.id, session.sub))
     .limit(1);
 
-  if (!user || !user.passwordHash) {
+  if (!user) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
   }
 
-  const validPassword = await verifyPassword(parsed.data.password, user.passwordHash);
-  if (!validPassword) {
-    return NextResponse.json({ error: "Current password is incorrect." }, { status: 401 });
+  if (user.passwordHash) {
+    if (!parsed.data.password) {
+      return NextResponse.json({ error: "Enter your current password to confirm." }, { status: 400 });
+    }
+    const validPassword = await verifyPassword(parsed.data.password, user.passwordHash);
+    if (!validPassword) {
+      return NextResponse.json({ error: "Current password is incorrect." }, { status: 401 });
+    }
   }
 
   // Explicitly erase all related user data before deleting the user record.
@@ -282,6 +288,7 @@ export async function DELETE(request: NextRequest) {
   await db.delete(reports).where(eq(reports.reporterId, user.id));
   await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, user.id));
   await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, user.id));
+  await db.delete(oauthAccounts).where(eq(oauthAccounts.userId, user.id));
   await db.delete(users).where(eq(users.id, user.id));
 
   // Destroy Cloudinary avatar only after DB erasure succeeds.

@@ -1,19 +1,22 @@
-# Branchink
+# BranchInk
 
 > **Living, forkable posts: Git-style evolution for human writing, without GitHub's friction.**
 
-Traditional blogs freeze tutorials and essays in time: mistakes stay unfixed, updates happen silently, and corrections get buried in dead comment sections. **Branchink** turns every post into a **living document** with immutable Editions, inline visual diffs, paragraph-anchored community Patches, post Forks with lineage, freshness stamps, and an opt-in Writing Trail.
+Traditional blogs freeze tutorials and essays in time: mistakes stay unfixed, updates happen silently, and corrections get buried in dead comment sections. **BranchInk** turns every post into a **living document** with immutable Editions, inline visual diffs, paragraph-anchored community Patches, post Forks with lineage, freshness stamps, and an opt-in Writing Trail.
+
+- **Live Public Site:** https://branchink.bmrauf.me
+- **Isolated Admin Console:** https://branchink-admin.bmrauf.me (strictly `noindex` / `Disallow: /`)
 
 ---
 
 ## Why This Exists
 
-| Problem with normal blogs | How Branchink solves it |
+| Problem with normal blogs | How BranchInk solves it |
 | :--- | :--- |
-| Tutorials rot silently | **Editions** (`v1`, `v2`, …) with required *"What changed & why"* changelogs and *"Mistake corrected"* badges |
+| Tutorials rot silently | **Editions** (`v1`, `v2`, ...) with required *"What changed & why"* changelogs and *"Mistake corrected"* badges |
 | Fixes get buried in comments | **Inline Patches**: highlight any paragraph to propose a fix/update/source; author accepts with automatic co-author credit |
-| Hard to explore alternative takes | **One-click Fork** with tracked lineage (`root_post_id` → fork tree) |
-| Flood of AI-generated slop | **Writing Trail**: compact drafting snapshots & session history captured in the editor (no flaky AI detectors) |
+| Hard to explore alternative takes | **One-click Fork** with tracked lineage (`root_post_id` to fork tree) |
+| Low-effort spam content | **Writing Trail**: compact drafting snapshots & session history captured in the editor |
 | Outdated stack advice | **Freshness Stamps**: *"Verified on [stack] · [date]"* + reader outdated flags |
 
 ---
@@ -39,8 +42,9 @@ flowchart TD
 - **Admin portal (dev):** `http://admin.localhost:3000`
 - **Production domains:** `branchink.bmrauf.me` & `branchink-admin.bmrauf.me` on Cloudflare Workers (`@opennextjs/cloudflare`)
 - **Database:** Neon PostgreSQL (`ap-southeast-1`, Singapore) + Drizzle ORM
-- **Auth:** Email + Password (min 8 chars, Web Crypto PBKDF2-SHA256) + Resend email verification + optional GitHub/Google OAuth
-- **Security:** Host-only HMAC `HttpOnly` cookies, strict CSP & headers, HTML-escaped Markdown rendering, Zod validation, Turnstile helper, append-only `audit_logs`, least-privilege DB roles
+- **Auth & Lifecycle:** Email + Password (min 8 chars, Web Crypto PBKDF2-SHA256), Resend email verification (including verified email changes), forgot/reset password, GitHub & Google OAuth 2.0, full cascading account + media deletion
+- **UI & SEO:** Zero-flash Light/Dark theme, responsive archival editorial design, bounded topic/feed discovery, Open Graph + `Article` JSON-LD + `sitemap.xml` + `/llms.txt` + `/feed.xml`
+- **Security & Moderation:** Host-only HMAC `HttpOnly` cookies with live DB status enforcement, dual free bot protection (Cloudflare Turnstile + honeypot/timing/rate-limit guard), strict CSP & headers, HTML-escaped Markdown rendering, Zod validation, Admin ban/suspend/restore panel, append-only `audit_logs`, total `noindex` lockdown on admin
 
 ---
 

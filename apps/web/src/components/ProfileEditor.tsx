@@ -10,6 +10,7 @@ export function ProfileEditor({
   initialEmail,
   initialPendingEmail,
   emailVerified,
+  hasPassword = true,
   initialBio,
   initialImageUrl,
 }: {
@@ -18,6 +19,7 @@ export function ProfileEditor({
   initialEmail: string;
   initialPendingEmail: string | null;
   emailVerified: boolean;
+  hasPassword?: boolean;
   initialBio: string;
   initialImageUrl: string | null;
 }) {
@@ -133,7 +135,10 @@ export function ProfileEditor({
     const res = await fetch("/api/profile", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: deletePassword, confirmation: deleteConfirm }),
+      body: JSON.stringify({
+        password: hasPassword ? deletePassword : undefined,
+        confirmation: deleteConfirm,
+      }),
     });
     const data = (await res.json()) as { error?: string };
     setDeleting(false);
@@ -254,18 +259,20 @@ export function ProfileEditor({
                 {deleteError}
               </div>
             ) : null}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
-                <input
-                  type="password"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#881337] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
-                />
-              </label>
+            <div className={`grid grid-cols-1 gap-3 ${hasPassword ? "sm:grid-cols-2" : ""}`}>
+              {hasPassword ? (
+                <label className="block space-y-1 text-xs">
+                  <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
+                  <input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#881337] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                  />
+                </label>
+              ) : null}
               <label className="block space-y-1 text-xs">
                 <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Type DELETE to confirm</span>
                 <input

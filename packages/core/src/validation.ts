@@ -102,6 +102,6 @@ export const updateProfileSchema = z.object({
 });
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Enter your current password to confirm.").max(128),
+  password: z.string().max(128).optional(),
   confirmation: z.literal("DELETE", { message: "Type DELETE to confirm account removal." }),
 });
