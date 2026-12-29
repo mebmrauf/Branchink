@@ -8,6 +8,7 @@ import {
   sha256Hex,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, patches, postCoauthors, postRevisions, posts } from "@branchink/db";
+import { createNotification } from "@/lib/notifications";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -67,6 +68,14 @@ export async function POST(
       .where(eq(posts.id, post.id)),
   ]);
 
+  await createNotification({
+    userId: post.authorId,
+    actorId: session.sub,
+    type: "patch",
+    entitySlug: post.slug,
+    message: `@${session.handle ?? "someone"} proposed a ${parsed.data.patchType} patch on your post.`,
+  });
+
   return NextResponse.json({ ok: true, patchId }, { status: 201 });
 }
 
@@ -123,6 +132,13 @@ export async function PATCH(
         reviewNote: parsed.data.reviewNote,
       })
       .where(eq(patches.id, patch.id));
+    await createNotification({
+      userId: patch.authorId,
+      actorId: session.sub,
+      type: "patch_review",
+      entitySlug: post.slug,
+      message: `@${session.handle ?? "the author"} rejected your ${patch.patchType} patch.`,
+    });
     return NextResponse.json({ ok: true, status: "rejected" });
   }
 
@@ -183,6 +199,14 @@ export async function PATCH(
   } else {
     await db.batch([insertRevOp, updatePostOp, updatePatchOp]);
   }
+
+  await createNotification({
+    userId: patch.authorId,
+    actorId: session.sub,
+    type: "patch_review",
+    entitySlug: post.slug,
+    message: `@${session.handle ?? "the author"} accepted your patch and published Edition v${nextEdition}!`,
+  });
 
   return NextResponse.json({ ok: true, status: "accepted", editionNumber: nextEdition });
 }

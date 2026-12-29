@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseMarkdownBlocks } from "@branchink/core/markdown";
-import type { LivingPostDTO, PatchType } from "@branchink/core";
+import { getAppLimits, type LivingPostDTO, type PatchType } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 import { DiffView } from "./DiffView";
 import { CommentsSection } from "./CommentsSection";
@@ -30,6 +30,9 @@ export function PostReader({
   const [busy, setBusy] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [liked, setLiked] = useState(Boolean(post.viewerHasLiked));
+  const [bookmarked, setBookmarked] = useState(Boolean(post.viewerHasBookmarked));
+  const [outdatedCount, setOutdatedCount] = useState(post.outdatedCount ?? 0);
+  const [flaggedOutdated, setFlaggedOutdated] = useState(Boolean(post.viewerHasFlaggedOutdated));
   const [showAllEditions, setShowAllEditions] = useState(false);
   const [editingEdition, setEditingEdition] = useState(false);
   const [edTitle, setEdTitle] = useState(latestEdition.title);
@@ -62,6 +65,33 @@ export function PostReader({
     }
     if (typeof data.liked === "boolean") setLiked(data.liked);
     if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
+  }
+
+  async function handleBookmark() {
+    setBusy(true);
+    const res = await fetch(`/api/posts/${post.slug}/bookmark`, { method: "POST" });
+    const data = (await res.json()) as { bookmarked?: boolean; error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Sign in to bookmark this post.");
+      return;
+    }
+    if (typeof data.bookmarked === "boolean") setBookmarked(data.bookmarked);
+    setFeedback(data.bookmarked ? "Saved to your bookmarks." : "Removed from bookmarks.");
+  }
+
+  async function handleOutdatedFlag() {
+    setBusy(true);
+    const res = await fetch(`/api/posts/${post.slug}/outdated`, { method: "POST" });
+    const data = (await res.json()) as { flagged?: boolean; outdatedCount?: number; error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Sign in to flag this Edition.");
+      return;
+    }
+    if (typeof data.flagged === "boolean") setFlaggedOutdated(data.flagged);
+    if (typeof data.outdatedCount === "number") setOutdatedCount(data.outdatedCount);
+    setFeedback(data.flagged ? "Flagged current Edition as outdated." : "Removed outdated flag.");
   }
 
   async function handlePublishEdition(e: React.FormEvent) {
@@ -183,6 +213,12 @@ export function PostReader({
         </div>
       ) : null}
 
+      {outdatedCount >= getAppLimits().outdatedThreshold ? (
+        <div className="mt-3 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-2.5 text-xs text-[#9a3412] dark:border-[#78350f] dark:bg-[#271709] dark:text-[#fde68a]">
+          <strong>Outdated notice:</strong> {outdatedCount} readers flagged Edition v{post.editionCount} as possibly outdated. Check recent patches or propose an update.
+        </div>
+      ) : null}
+
       {post.forkedFrom ? (
         <div className="mt-3 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a]">
           Forked from{" "}
@@ -228,6 +264,14 @@ export function PostReader({
               <Button variant={liked ? "primary" : "secondary"} size="sm" disabled={busy} onClick={handleLike}>
                 {liked ? "Saved" : "Appreciate"} ({likeCount})
               </Button>
+              <Button variant={bookmarked ? "primary" : "secondary"} size="sm" disabled={busy} onClick={handleBookmark}>
+                {bookmarked ? "Bookmarked" : "Bookmark"}
+              </Button>
+              {currentUserHandle && !isAuthor ? (
+                <Button variant="ghost" size="sm" disabled={busy} onClick={handleOutdatedFlag}>
+                  {flaggedOutdated ? "Outdated ✓" : "Flag outdated"}
+                </Button>
+              ) : null}
               {isAuthor ? (
                 <Button
                   variant="secondary"

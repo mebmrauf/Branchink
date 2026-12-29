@@ -16,6 +16,17 @@ export interface CommentDTO {
   createdAt: string;
 }
 
+export interface NotificationDTO {
+  id: string;
+  type: "patch" | "patch_review" | "comment" | "fork" | "follow";
+  actorHandle: string;
+  actorName: string;
+  entitySlug: string | null;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface AuthorProfileDTO {
   id: string;
   handle: string;
@@ -23,11 +34,14 @@ export interface AuthorProfileDTO {
   bio: string;
   imageUrl: string | null;
   createdAt: string;
+  viewerIsFollowing?: boolean;
   stats: {
     posts: number;
     editions: number;
     coauthoredPatches: number;
     forksCreated: number;
+    followers: number;
+    following: number;
   };
 }
 
@@ -93,6 +107,9 @@ export interface LivingPostDTO {
   patches: PatchDTO[];
   comments?: CommentDTO[];
   viewerHasLiked?: boolean;
+  viewerHasBookmarked?: boolean;
+  viewerHasFlaggedOutdated?: boolean;
+  outdatedCount?: number;
   likeCount: number;
   forkCount: number;
   patchCount: number;

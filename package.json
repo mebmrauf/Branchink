@@ -18,6 +18,8 @@
     "deploy:cf:admin": "npm run build:cf:admin && wrangler deploy --config apps/admin/wrangler.jsonc",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node --test packages/core/test/*.test.ts",
+    "test:db": "node packages/db/src/integration-test.ts",
+    "test:e2e": "node tests/e2e/verify-live.mjs",
     "db:generate": "npm run db:generate --workspace=@branchink/db",
     "db:push": "npm run db:push --workspace=@branchink/db",
     "db:seed": "npm run db:seed --workspace=@branchink/db"
