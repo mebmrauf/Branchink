@@ -34,19 +34,18 @@ export default async function HomePage({
   const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
-    <div className="bk-container py-[clamp(1.25rem,2.4vw,2rem)] space-y-7">
+    <div className="bk-container py-[clamp(1.25rem,2.4vw,2rem)] space-y-6">
       {/* Hero section */}
-      <section className="bk-hero-grid -mx-2 rounded-3xl px-3 py-5 sm:px-6 sm:py-6 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3 py-1 text-xs font-semibold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0f766e] dark:bg-[#2dd4bf]" />
-            Living writing for the modern web
+      <section className="bk-hero-grid rounded-2xl border border-[#e5e7eb]/70 px-4 py-5 sm:rounded-3xl sm:border-transparent sm:px-6 sm:py-6 md:px-7 md:py-7 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-6 md:gap-7 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-10 dark:border-[#222c38]/70 dark:sm:border-transparent">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#2dd4bf]">
+            v1 · Living Editions
           </p>
-          <h1 className="bk-serif mt-3.5 text-[clamp(2.2rem,4.7vw,3.55rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
+          <h1 className="bk-serif mt-2 text-[clamp(2.05rem,5vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#111827] sm:mt-2.5 dark:text-[#f3f4f6]">
             Publish once.
             <span className="block text-[#0f766e] dark:text-[#2dd4bf]">Keep it true.</span>
           </h1>
-          <p className="mt-3.5 max-w-[46ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+          <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-[#4b5563] sm:mt-3.5 sm:text-[16.5px] lg:text-[17px] dark:text-[#cbd5e1]">
             Static blogs go stale. BranchInk keeps posts alive with clear Editions, reader edits, and clean forks.
           </p>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
@@ -71,41 +70,45 @@ export default async function HomePage({
         <HeroInteractiveDemo />
       </section>
 
-      {/* Plain-English 3-step explainer */}
-      <section aria-label="How BranchInk works" className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      {/* Compact hairline-divided 3-step explainer */}
+      <section
+        aria-label="How BranchInk works"
+        className="grid grid-cols-1 divide-y divide-[#e5e7eb] border-y border-[#e5e7eb] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#222c38] dark:border-[#222c38]"
+      >
         {[
           {
             step: "1",
             icon: PenIcon,
-            title: "Write & publish Editions",
-            desc: "Every update saves a new Edition with a short note showing what changed and why.",
+            title: "Versioned Editions",
+            desc: "Update posts with a short changelog note while earlier versions stay readable.",
           },
           {
             step: "2",
             icon: GitPullIcon,
-            title: "Accept reader suggestions",
-            desc: "Readers highlight any paragraph to propose a fix. Accept it and they become a co-author.",
+            title: "Reader suggestions",
+            desc: "Merge paragraph fixes from readers and credit them as co-authors automatically.",
           },
           {
             step: "3",
             icon: GitBranchIcon,
-            title: "Fork with full credit",
-            desc: "Build your own version of any guide while automatically linking back to the original.",
+            title: "Clean forks",
+            desc: "Spin up your own take on any guide while linking directly back to the original.",
           },
         ].map(({ step, icon: Icon, title, desc }) => (
-          <Card key={step} className="p-4 sm:p-5 flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0fdfa] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
-              <Icon className="h-5 w-5" />
-            </div>
+          <div
+            key={step}
+            className="flex items-start gap-3 py-3.5 sm:px-5 sm:first:pl-1 sm:last:pr-1"
+          >
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e] dark:text-[#2dd4bf]" />
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#111827] dark:text-[#f3f4f6]">
+              <h2 className="text-xs font-bold text-[#111827] dark:text-[#f3f4f6]">
                 {title}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
+              <p className="mt-0.5 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
                 {desc}
               </p>
             </div>
-          </Card>
+          </div>
         ))}
       </section>
 
