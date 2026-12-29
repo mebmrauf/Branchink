@@ -34,23 +34,22 @@ export default async function HomePage({
   const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
-    <div className="bk-container py-[clamp(1.75rem,3.2vw,3rem)] space-y-10">
+    <div className="bk-container py-[clamp(1.25rem,2.4vw,2rem)] space-y-7">
       {/* Hero section */}
-      <section className="bk-hero-grid -mx-2 rounded-3xl px-2 py-6 sm:px-6 sm:py-8 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+      <section className="bk-hero-grid -mx-2 rounded-3xl px-3 py-5 sm:px-6 sm:py-6 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3 py-1 text-xs font-semibold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#0f766e] dark:bg-[#2dd4bf]" />
             Living writing for the modern web
           </p>
-          <h1 className="bk-serif mt-4 text-[clamp(2.25rem,4.9vw,3.65rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
+          <h1 className="bk-serif mt-3.5 text-[clamp(2.2rem,4.7vw,3.55rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
             Publish once.
             <span className="block text-[#0f766e] dark:text-[#2dd4bf]">Keep it true.</span>
           </h1>
-          <p className="mt-4 max-w-[52ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-            Static blogs quietly go stale. On BranchInk, every post evolves with clear Editions,
-            reader edits that earn co-author credit, and one-click forks that honor the original.
+          <p className="mt-3.5 max-w-[46ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
+            Static blogs go stale. BranchInk keeps posts alive with clear Editions, reader edits, and clean forks.
           </p>
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             <Link href="/write" className="w-full sm:w-auto">
               <Button size="md" className="w-full sm:w-auto">
                 <PenIcon className="h-4 w-4" />

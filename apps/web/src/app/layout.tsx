@@ -68,16 +68,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "BranchInk",
-    title: "BranchInk: Living, Forkable Posts",
+    title: "BranchInk: Publish once. Keep it true.",
     description:
-      "Write living posts with versioned Editions, readable diffs, paragraph patches, and clean forks.",
+      "Write living posts with versioned Editions, readable diffs, paragraph suggestions, and clean forks.",
     ...(siteUrl ? { url: siteUrl } : {}),
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "BranchInk: Publish once. Keep it true.",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BranchInk: Living, Forkable Posts",
+    title: "BranchInk: Publish once. Keep it true.",
     description:
-      "Write living posts with versioned Editions, readable diffs, paragraph patches, and clean forks.",
+      "Write living posts with versioned Editions, readable diffs, paragraph suggestions, and clean forks.",
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,

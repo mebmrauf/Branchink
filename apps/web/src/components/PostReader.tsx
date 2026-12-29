@@ -16,6 +16,7 @@ import {
 } from "./Icons";
 import { DiffView } from "./DiffView";
 import { CommentsSection } from "./CommentsSection";
+import { ShareButton } from "./ShareButton";
 
 export function PostReader({
   post,
@@ -291,6 +292,11 @@ export function PostReader({
                 <BookmarkIcon filled={bookmarked} className="h-3.5 w-3.5" />
                 {bookmarked ? "Bookmarked" : "Bookmark"}
               </Button>
+              <ShareButton
+                title={activeEdition.title}
+                text={activeEdition.summary}
+                path={`/posts/${post.slug}`}
+              />
               {currentUserHandle && !isAuthor ? (
                 <Button variant="ghost" size="sm" disabled={busy} onClick={handleOutdatedFlag}>
                   <FlagIcon className="h-3.5 w-3.5" />

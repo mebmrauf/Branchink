@@ -11,6 +11,7 @@ import { PostCard } from "@/components/PostCard";
 import { ProfileClient } from "@/components/ProfileClient";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { ProfileReadmeCard } from "@/components/ProfileReadmeCard";
+import { ShareButton } from "@/components/ShareButton";
 import { getAuthorProfile, listBookmarkedPostsForUser } from "@/lib/posts";
 import { getCurrentWebSession } from "@/lib/session";
 
@@ -29,6 +30,19 @@ export async function generateMetadata({
     title: `${profile.name} (@${profile.handle})`,
     description: profile.bio || `Living posts authored by ${profile.name} on BranchInk.`,
     alternates: baseUrl ? { canonical: `${baseUrl}/u/${profile.handle}` } : undefined,
+    openGraph: {
+      type: "profile",
+      title: `${profile.name} (@${profile.handle}) | BranchInk`,
+      description: profile.bio || `Read living posts by ${profile.name} on BranchInk.`,
+      ...(baseUrl ? { url: `${baseUrl}/u/${profile.handle}` } : {}),
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${profile.name} on BranchInk` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${profile.name} (@${profile.handle}) | BranchInk`,
+      description: profile.bio || `Read living posts by ${profile.name} on BranchInk.`,
+      images: ["/og-image.png"],
+    },
   };
 }
 
@@ -109,7 +123,12 @@ export default async function AuthorProfilePage({
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ShareButton
+              title={`${profile.name} (@${profile.handle}) on BranchInk`}
+              text={profile.bio || "Read living, forkable posts."}
+              path={`/u/${profile.handle}`}
+            />
             {mode === "demo" ? (
               <Badge tone="ochre">Sample profile</Badge>
             ) : !isOwnProfile ? (
