@@ -1,31 +1,51 @@
 import { redirect } from "next/navigation";
 import { desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getAppLimits, getPublicAppUrl } from "@branchink/core";
-import { auditLogs, getDb, getOutboxStats, isDatabaseConfigured, patches, posts, reports, users } from "@branchink/db";
+import {
+  auditLogs,
+  getDb,
+  getOutboxStats,
+  isDatabaseConfigured,
+  patches,
+  postRevisions,
+  posts,
+  reports,
+  users,
+} from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
-import { ActivityLogPanel, type ActivityLogEntry, type AuditFilter } from "@/components/ActivityLogPanel";
+import type { ActivityLogEntry, AuditFilter } from "@/components/ActivityLogPanel";
+import { AdminDashboardShell, type AdminTab } from "@/components/AdminDashboardShell";
 import { AdminHeader } from "@/components/AdminHeader";
-import { AdminUsersPanel } from "@/components/AdminUsersPanel";
-import { MaintenanceControls } from "@/components/MaintenanceControls";
-import { ModerationActionButton } from "@/components/ModerationControls";
+import type { AdminReportRow } from "@/components/AdminModerationPanel";
+import type { AdminPostRow } from "@/components/AdminPostsPanel";
 
 export const dynamic = "force-dynamic";
 
 const VALID_AUDIT_FILTERS = new Set<AuditFilter>(["all", "post", "user", "report", "maintenance", "auth"]);
+const VALID_TABS = new Set<AdminTab>([
+  "overview",
+  "moderation",
+  "users",
+  "posts",
+  "activity",
+  "maintenance",
+  "security",
+]);
 
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; audit?: string }>;
+  searchParams: Promise<{ q?: string; audit?: string; tab?: string }>;
 }) {
   const session = await getCurrentAdminSession();
   if (!session) redirect("/login");
 
-  const { q = "", audit: rawAudit = "all" } = await searchParams;
+  const { q = "", audit: rawAudit = "all", tab: rawTab = "overview" } = await searchParams;
   const query = q.trim();
   const auditFilter: AuditFilter = VALID_AUDIT_FILTERS.has(rawAudit as AuditFilter)
     ? (rawAudit as AuditFilter)
     : "all";
+  const initialTab: AdminTab = VALID_TABS.has(rawTab as AdminTab) ? (rawTab as AdminTab) : "overview";
 
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   const dbReady = isDatabaseConfigured(dbUrl);
@@ -33,7 +53,8 @@ export default async function AdminDashboardPage({
   let stats = { users: 0, posts: 0, openPatches: 0, openReports: 0 };
   let outboxStats = { pending: 0, sent: 0, failed: 0 };
   let recentAudits: ActivityLogEntry[] = [];
-  let openReportRows: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string }> = [];
+  let reportRows: AdminReportRow[] = [];
+  let postRows: AdminPostRow[] = [];
   let userRows: Array<{
     id: string;
     name: string;
@@ -69,11 +90,17 @@ export default async function AdminDashboardPage({
         ? or(ilike(auditLogs.action, "%login%"), ilike(auditLogs.action, "auth.%"))
         : undefined;
 
-    const [[u], [p], [pa], [r], audits, reps, fetchedUsers, outbox] = await Promise.all([
+    const [[u], [p], [pa], [r], audits, reps, fetchedUsers, fetchedPosts, outbox] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(users),
       db.select({ count: sql<number>`count(*)::int` }).from(posts),
-      db.select({ count: sql<number>`count(*)::int` }).from(patches),
-      db.select({ count: sql<number>`count(*)::int` }).from(reports),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(patches)
+        .where(eq(patches.status, "open")),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(reports)
+        .where(eq(reports.status, "open")),
       db
         .select()
         .from(auditLogs)
@@ -95,15 +122,38 @@ export default async function AdminDashboardPage({
         .where(userWhere)
         .orderBy(desc(users.createdAt))
         .limit(limits.adminUserRows),
+      db
+        .select({
+          id: posts.id,
+          slug: posts.slug,
+          title: postRevisions.title,
+          status: posts.status,
+          visibility: posts.visibility,
+          editionCount: posts.editionCount,
+          moderationNote: posts.moderationNote,
+          authorHandle: users.handle,
+          authorName: users.name,
+          updatedAt: posts.updatedAt,
+        })
+        .from(posts)
+        .innerJoin(users, eq(posts.authorId, users.id))
+        .leftJoin(postRevisions, eq(posts.currentRevisionId, postRevisions.id))
+        .orderBy(desc(posts.updatedAt))
+        .limit(limits.adminUserRows),
       getOutboxStats(dbUrl),
     ]);
 
-    // Resolve human-readable target labels (slug / @handle) in one bounded batch.
     const postTargetIds = Array.from(
-      new Set(audits.filter((a) => a.targetType === "post").map((a) => a.targetId))
+      new Set([
+        ...audits.filter((a) => a.targetType === "post").map((a) => a.targetId),
+        ...reps.filter((rep) => rep.targetType === "post").map((rep) => rep.targetId),
+      ])
     );
     const userTargetIds = Array.from(
-      new Set(audits.filter((a) => a.targetType === "user").map((a) => a.targetId))
+      new Set([
+        ...audits.filter((a) => a.targetType === "user").map((a) => a.targetId),
+        ...reps.filter((rep) => rep.targetType === "user").map((rep) => rep.targetId),
+      ])
     );
     const [targetPosts, targetUsers] = await Promise.all([
       postTargetIds.length > 0
@@ -111,14 +161,14 @@ export default async function AdminDashboardPage({
             .select({ id: posts.id, slug: posts.slug })
             .from(posts)
             .where(inArray(posts.id, postTargetIds))
-            .limit(limits.adminAuditRows)
+            .limit(limits.adminAuditRows + limits.adminReportRows)
         : Promise.resolve([]),
       userTargetIds.length > 0
         ? db
             .select({ id: users.id, handle: users.handle })
             .from(users)
             .where(inArray(users.id, userTargetIds))
-            .limit(limits.adminAuditRows)
+            .limit(limits.adminAuditRows + limits.adminReportRows)
         : Promise.resolve([]),
     ]);
     const postSlugMap = new Map(targetPosts.map((tp) => [tp.id, tp.slug]));
@@ -147,111 +197,81 @@ export default async function AdminDashboardPage({
       ipHash: a.ipHash,
       createdAt: a.createdAt.toISOString(),
     }));
-    openReportRows = reps.map((rep) => ({
+    reportRows = reps.map((rep) => ({
       id: rep.id,
       targetType: rep.targetType,
       targetId: rep.targetId,
+      targetLabel:
+        rep.targetType === "post"
+          ? postSlugMap.get(rep.targetId) ?? null
+          : rep.targetType === "user"
+          ? userHandleMap.get(rep.targetId) ?? null
+          : null,
       reason: rep.reason,
+      details: rep.details,
       status: rep.status,
+      resolutionNote: rep.resolutionNote,
+      createdAt: rep.createdAt.toISOString(),
+    }));
+    postRows = fetchedPosts.map((post) => ({
+      id: post.id,
+      slug: post.slug,
+      title: post.title ?? post.slug,
+      status: post.status,
+      visibility: post.visibility,
+      editionCount: post.editionCount,
+      moderationNote: post.moderationNote,
+      authorHandle: post.authorHandle,
+      authorName: post.authorName,
+      updatedAt: post.updatedAt.toISOString(),
     }));
     userRows = fetchedUsers;
   }
 
+  const currentYear = new Date().getUTCFullYear();
+
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <AdminHeader email={session.email} publicSiteUrl={publicSiteUrl} />
 
-      <main className="bk-container space-y-6 py-[clamp(1.75rem,3vw,2.75rem)] sm:space-y-7">
+      <main className="bk-container flex-1 space-y-6 py-[clamp(1.75rem,3vw,2.5rem)]">
         <div>
-          <h1 className="bk-heading text-2xl sm:text-3xl font-bold text-[#f3f4f6]">
+          <h1 className="bk-heading text-2xl sm:text-3xl font-bold text-[#111827] dark:text-[#f3f4f6]">
             Dashboard
           </h1>
-          <p className="mt-1 text-sm text-[#94a3b8]">
-            Manage reports, users, activity logs, and queued emails.
+          <p className="mt-1 text-sm text-[#6b7280] dark:text-[#94a3b8]">
+            Manage moderation, accounts, posts, activity logs, maintenance, and console security.
           </p>
         </div>
 
         {!dbReady ? (
-          <div className="rounded-xl border border-[#92400e] bg-[#451a03]/40 px-4 py-3 text-xs leading-relaxed text-[#fcd34d]">
+          <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-xs leading-relaxed text-[#92400e] dark:border-[#92400e] dark:bg-[#451a03]/40 dark:text-[#fcd34d]">
             Database connection is temporarily unavailable.
           </div>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
-          {[
-            { label: "Users", value: stats.users },
-            { label: "Posts", value: stats.posts },
-            { label: "Edits", value: stats.openPatches },
-            { label: "Reports", value: stats.openReports },
-          ].map((card) => (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-[#222c38] bg-[#121820] p-5"
-            >
-              <p className="text-xs font-medium text-[#94a3b8]">{card.label}</p>
-              <p className="mt-2 font-mono text-2xl sm:text-3xl font-bold text-[#f3f4f6] tabular-nums">
-                {card.value}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[#f3f4f6]">Moderation Queue</h2>
-            <span className="font-mono text-[11px] text-[#64748b] tabular-nums">
-              Latest {limits.adminReportRows}
-            </span>
-          </div>
-          {openReportRows.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
-              No reports right now.
-            </p>
-          ) : (
-            <ul className="space-y-2.5 text-xs">
-              {openReportRows.map((rep) => (
-                <li key={rep.id} className="rounded-xl border border-[#222c38] bg-[#0b0f14] p-3.5">
-                  <div className="flex flex-wrap justify-between gap-2 font-semibold text-[#f3f4f6]">
-                    <span className="truncate">{rep.targetType}: {rep.targetId}</span>
-                    <span className="rounded-full border border-[#92400e] bg-[#451a03]/50 px-2 py-0.5 text-[10px] uppercase text-[#fcd34d]">
-                      {rep.status}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[#94a3b8]">{rep.reason}</p>
-                  {rep.status === "open" ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <ModerationActionButton action="resolve_report" targetId={rep.id} label="Actioned" tone="pine" />
-                      <ModerationActionButton action="dismiss_report" targetId={rep.id} label="Dismiss" />
-                      {rep.targetType === "post" ? (
-                        <ModerationActionButton action="remove_post" targetId={rep.targetId} label="Remove post" tone="danger" />
-                      ) : null}
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <AdminUsersPanel
-          initialUsers={userRows}
-          initialQuery={query}
-          limit={limits.adminUserRows}
-        />
-
-        <ActivityLogPanel
-          initialEntries={recentAudits}
-          initialFilter={auditFilter}
-          limit={limits.adminAuditRows}
+        <AdminDashboardShell
+          initialTab={initialTab}
+          stats={stats}
+          outboxStats={outboxStats}
+          reports={reportRows}
+          users={userRows}
+          posts={postRows}
+          audits={recentAudits}
+          userQuery={query}
+          auditFilter={auditFilter}
+          limits={{
+            adminReportRows: limits.adminReportRows,
+            adminUserRows: limits.adminUserRows,
+            adminAuditRows: limits.adminAuditRows,
+          }}
           publicSiteUrl={publicSiteUrl}
         />
-
-        <MaintenanceControls
-          pendingEmails={outboxStats.pending}
-          failedEmails={outboxStats.failed}
-          sentEmails={outboxStats.sent}
-        />
       </main>
+
+      <footer className="hidden md:block border-t border-[#e5e7eb] py-5 text-center text-xs text-[#6b7280] dark:border-[#222c38] dark:text-[#64748b]">
+        © {currentYear} BranchInk Admin
+      </footer>
     </div>
   );
 }

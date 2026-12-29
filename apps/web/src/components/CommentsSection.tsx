@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { CommentDTO, ReplyType } from "@branchink/core";
 import { Badge, Button, Card } from "@branchink/ui";
 
@@ -17,14 +16,14 @@ function toneForReply(type: ReplyType): "neutral" | "pine" | "ochre" | "rose" {
 
 export function CommentsSection({
   slug,
-  comments,
+  comments: initialComments,
   isSignedIn,
 }: {
   slug: string;
   comments: CommentDTO[];
   isSignedIn: boolean;
 }) {
-  const router = useRouter();
+  const [comments, setComments] = useState<CommentDTO[]>(initialComments);
   const [bodyMd, setBodyMd] = useState("");
   const [replyType, setReplyType] = useState<ReplyType>("general");
   const [replyToId, setReplyToId] = useState<string | null>(null);
@@ -46,7 +45,7 @@ export function CommentsSection({
         replyType,
       }),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = (await res.json()) as { error?: string; comment?: CommentDTO };
     setBusy(false);
 
     if (!res.ok) {
@@ -54,27 +53,34 @@ export function CommentsSection({
       return;
     }
 
+    if (data.comment) {
+      setComments((prev) => {
+        if (!parentId) return [...prev, data.comment!];
+        const idx = prev.findIndex((c) => c.id === parentId);
+        if (idx === -1) return [...prev, data.comment!];
+        return [...prev.slice(0, idx + 1), data.comment!, ...prev.slice(idx + 1)];
+      });
+    }
     setBodyMd("");
     setReplyToId(null);
     setFeedback("Reply posted.");
-    router.refresh();
   }
 
   return (
-    <section className="mt-12 border-t border-[#e4e0d8] pt-8 dark:border-[#252e38]">
+    <section className="mt-12 border-t border-[#e5e7eb] pt-8 dark:border-[#222c38]">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="bk-serif text-xl font-bold text-[#14181c] dark:text-[#f7f5f0]">
+        <h2 className="bk-serif text-xl font-bold text-[#111827] dark:text-[#f3f4f6]">
           Discussion ({comments.length})
         </h2>
       </div>
 
       {isSignedIn ? (
-        <Card className="mb-6 p-4">
+        <Card className="mb-6 p-4 sm:p-5">
           <form onSubmit={(e) => submitComment(e, replyToId)} className="space-y-3">
             {replyToId ? (
-              <div className="flex items-center justify-between rounded bg-[#e8f0ee] px-2.5 py-1 text-xs text-[#134e4a]">
+              <div className="flex items-center justify-between rounded-xl border border-[#99f6e4] bg-[#f0fdfa] px-3 py-1.5 text-xs text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]">
                 <span>Replying to thread comment</span>
-                <button type="button" onClick={() => setReplyToId(null)} className="font-semibold underline">
+                <button type="button" onClick={() => setReplyToId(null)} className="cursor-pointer font-semibold underline">
                   Cancel
                 </button>
               </div>
@@ -86,10 +92,10 @@ export function CommentsSection({
                   key={type}
                   type="button"
                   onClick={() => setReplyType(type)}
-                  className={`min-h-[30px] rounded-md border px-2.5 text-xs font-medium capitalize transition-colors ${
+                  className={`min-h-[34px] cursor-pointer rounded-xl border px-3 text-xs font-semibold capitalize transition-colors ${
                     replyType === type
-                      ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0] dark:border-[#0f766e] dark:bg-[#0f766e]"
-                      : "border-[#d6d1c7] bg-white text-[#52524e] hover:bg-[#efece6] dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933]"
+                      ? "border-[#0f766e] bg-[#0f766e] text-white dark:border-[#14b8a6] dark:bg-[#14b8a6] dark:text-[#042f2e]"
+                      : "border-[#e2e5ea] bg-white text-[#4b5563] hover:bg-[#f3f4f6] dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#94a3b8] dark:hover:bg-[#1e2936] dark:hover:text-[#f3f4f6]"
                   }`}
                 >
                   {type}
@@ -103,11 +109,11 @@ export function CommentsSection({
               rows={3}
               required
               placeholder="Share a question, counterpoint, or real-world experience..."
-              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 text-sm text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0] dark:focus:border-[#2dd4bf]"
+              className="w-full rounded-xl border border-[#e2e5ea] bg-[#f8f9f7] p-3.5 text-sm text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:bg-[#0b0f14] dark:focus:ring-[#2dd4bf]/20"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-[#73706a]">
+              <span className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
                 {feedback ?? "Threads support up to 4 nested reply levels."}
               </span>
               <Button type="submit" size="sm" disabled={busy}>
@@ -117,8 +123,8 @@ export function CommentsSection({
           </form>
         </Card>
       ) : (
-        <div className="mb-6 rounded-lg border border-[#e4e0d8] bg-white px-4 py-3 text-xs text-[#52524e] dark:border-[#252e38] dark:bg-[#171d23] dark:text-[#c5ccd4]">
-          <Link href="/auth" className="font-semibold text-[#134e4a] underline underline-offset-2 dark:text-[#2dd4bf]">
+        <div className="mb-6 rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-xs text-[#4b5563] dark:border-[#222c38] dark:bg-[#121820] dark:text-[#94a3b8]">
+          <Link href="/auth" className="font-semibold text-[#0f766e] underline underline-offset-2 dark:text-[#2dd4bf]">
             Sign in
           </Link>{" "}
           to join the discussion or submit a reply.
@@ -126,7 +132,7 @@ export function CommentsSection({
       )}
 
       {comments.length === 0 ? (
-        <p className="text-sm text-[#73706a]">No comments yet. Start the thread above.</p>
+        <p className="text-sm text-[#6b7280] dark:text-[#94a3b8]">No comments yet. Start the thread above.</p>
       ) : (
         <div className="space-y-3">
           {comments.map((comment) => {
@@ -135,19 +141,19 @@ export function CommentsSection({
               <div
                 key={comment.id}
                 style={{ marginLeft: `${indent}px` }}
-                className="rounded-lg border border-[#e4e0d8] bg-white p-4 dark:border-[#252e38] dark:bg-[#171d23]"
+                className="rounded-xl border border-[#e5e7eb] bg-white p-4 dark:border-[#222c38] dark:bg-[#121820]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/u/${comment.authorHandle}`} className="font-semibold text-[#14181c] hover:text-[#134e4a] dark:text-[#f7f5f0] dark:hover:text-[#2dd4bf]">
+                    <Link href={`/u/${comment.authorHandle}`} className="font-semibold text-[#111827] hover:text-[#0f766e] dark:text-[#f3f4f6] dark:hover:text-[#2dd4bf]">
                       {comment.authorName}
                     </Link>
-                    <span className="text-[#73706a] dark:text-[#9aa4ae]">@{comment.authorHandle}</span>
+                    <span className="text-[#6b7280] dark:text-[#94a3b8]">@{comment.authorHandle}</span>
                     {comment.replyType !== "general" ? (
                       <Badge tone={toneForReply(comment.replyType)}>{comment.replyType}</Badge>
                     ) : null}
                   </div>
-                  <time className="font-mono text-[11px] text-[#73706a] tabular-nums dark:text-[#9aa4ae]">
+                  <time className="font-mono text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
                     {new Date(comment.createdAt).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -155,14 +161,14 @@ export function CommentsSection({
                     })}
                   </time>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#292c2f] dark:text-[#d4dde5]">
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#374151] dark:text-[#cbd5e1]">
                   {comment.bodyMd}
                 </p>
                 {isSignedIn && comment.depth < 4 ? (
                   <button
                     type="button"
                     onClick={() => setReplyToId(comment.id)}
-                    className="mt-2 text-[11px] font-medium text-[#134e4a] hover:underline dark:text-[#2dd4bf]"
+                    className="mt-2 cursor-pointer text-[11px] font-semibold text-[#0f766e] hover:underline dark:text-[#2dd4bf]"
                   >
                     Reply
                   </button>

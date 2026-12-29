@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Inter, JetBrains_Mono } from "next/font/google";
 import { getPublicAppUrl } from "@branchink/core";
 import "./globals.css";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Navbar } from "@/components/Navbar";
 import { PwaRegister } from "@/components/PwaRegister";
 import { UnverifiedBanner } from "@/components/UnverifiedBanner";
@@ -29,6 +30,7 @@ const jetbrains = JetBrains_Mono({
 const siteUrl = getPublicAppUrl();
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#0f766e" },
     { media: "(prefers-color-scheme: dark)", color: "#0b0f14" },
@@ -68,16 +70,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "BranchInk",
-    title: "BranchInk: Living, Forkable Posts",
+    title: "BranchInk: Publish once. Keep it true.",
     description:
-      "Write living posts with versioned Editions, readable diffs, paragraph patches, and clean forks.",
+      "Write living posts with versioned Editions, readable diffs, paragraph suggestions, and clean forks.",
     ...(siteUrl ? { url: siteUrl } : {}),
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "BranchInk: Publish once. Keep it true.",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BranchInk: Living, Forkable Posts",
+    title: "BranchInk: Publish once. Keep it true.",
     description:
-      "Write living posts with versioned Editions, readable diffs, paragraph patches, and clean forks.",
+      "Write living posts with versioned Editions, readable diffs, paragraph suggestions, and clean forks.",
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,
@@ -106,7 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('bk-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}",
+              "try{var t=localStorage.getItem('bk-theme');var s=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||((!t||t==='system')&&s)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}",
           }}
         />
       </head>
@@ -126,13 +137,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {session && session.emailVerified === false ? (
           <UnverifiedBanner email={session.email} />
         ) : null}
-        <main id="main-content" className="flex-1">
+        <main id="main-content" className="flex-1 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
           {children}
         </main>
         <PwaRegister />
-        <footer className="mt-16 border-t border-[#e5e7eb] py-6 dark:border-[#222c38]">
-          <div className="bk-container flex flex-col items-center justify-between gap-2 text-xs text-[#6b7280] sm:flex-row dark:text-[#94a3b8]">
-            <p>
+        <footer className="hidden md:block mt-16 border-t border-[#e5e7eb] py-6 dark:border-[#222c38]">
+          <div className="bk-container flex items-center justify-center text-xs text-[#6b7280] dark:text-[#94a3b8]">
+            <p className="whitespace-nowrap">
               © {new Date().getUTCFullYear()} BranchInk · Built by{" "}
               <a
                 href="https://bmrauf.me"
@@ -143,14 +154,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 B M Rauf
               </a>
             </p>
-            <a
-              href="/feed.xml"
-              className="font-medium transition-colors hover:text-[#0f766e] dark:hover:text-[#2dd4bf]"
-            >
-              RSS
-            </a>
           </div>
         </footer>
+        <MobileBottomNav
+          userEmail={session?.email ?? null}
+          userHandle={session?.handle ?? null}
+          userImageUrl={session?.imageUrl ?? null}
+          unreadCount={unreadCount}
+        />
       </body>
     </html>
   );

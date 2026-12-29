@@ -1,9 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card } from "@branchink/ui";
 import { CheckCircleIcon } from "./Icons";
+import {
+  ACCEPTED_IMAGE_INPUT,
+  AVATAR_IMAGE_OPTIMIZE,
+  describeOptimization,
+  optimizeImageForUpload,
+  uploadImageToCloudinary,
+} from "@/lib/image-optimize";
 
 export function ProfileEditor({
   initialName,
@@ -28,12 +35,77 @@ export function ProfileEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName);
   const [handle, setHandle] = useState(initialHandle);
+  const [handleCheck, setHandleCheck] = useState<
+    | { state: "idle" }
+    | { state: "checking" }
+    | { state: "available"; text: string }
+    | { state: "unavailable"; text: string }
+  >({ state: "idle" });
   const [email, setEmail] = useState(initialEmail);
   const [pendingEmail, setPendingEmail] = useState<string | null>(initialPendingEmail);
   const [bio, setBio] = useState(initialBio);
   const [imageUrl, setImageUrl] = useState<string | null>(initialImageUrl);
+  const [pendingAvatar, setPendingAvatar] = useState<{
+    file: File;
+    previewUrl: string;
+    summary: string;
+  } | null>(null);
+  const pendingPreviewRef = useRef<string | null>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const trimmed = handle.trim().toLowerCase();
+    if (!trimmed || trimmed === initialHandle.trim().toLowerCase()) {
+      setHandleCheck({ state: "idle" });
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setHandleCheck({ state: "checking" });
+      fetch(`/api/auth/check-handle?handle=${encodeURIComponent(trimmed)}`, {
+        cache: "no-store",
+      })
+        .then((r) => r.json())
+        .then((data: { available?: boolean; reason?: string }) => {
+          if (cancelled) return;
+          if (data.available) {
+            setHandleCheck({ state: "available", text: `@${trimmed} is available` });
+          } else {
+            setHandleCheck({
+              state: "unavailable",
+              text: data.reason ?? `@${trimmed} is already taken.`,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setHandleCheck({ state: "idle" });
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [handle, initialHandle]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingPreviewRef.current) {
+        URL.revokeObjectURL(pendingPreviewRef.current);
+        pendingPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  function clearPendingAvatar() {
+    if (pendingPreviewRef.current) {
+      URL.revokeObjectURL(pendingPreviewRef.current);
+      pendingPreviewRef.current = null;
+    }
+    setPendingAvatar(null);
+  }
+
+  const displayedImageUrl = pendingAvatar?.previewUrl ?? imageUrl;
 
   const [passwordSet, setPasswordSet] = useState(hasPassword);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -53,61 +125,58 @@ export function ProfileEditor({
 
   async function handleAvatarUpload(file: File) {
     setBusy(true);
-    setStatus({ kind: "ok", text: "Uploading photo..." });
+    setStatus({ kind: "ok", text: "Optimizing photo..." });
 
-    const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
-    const sig = (await sigRes.json()) as {
-      error?: string;
-      uploadUrl?: string;
-      apiKey?: string;
-      timestamp?: number;
-      folder?: string;
-      allowedFormats?: string;
-      signature?: string;
-      maxBytes?: number;
-    };
-
-    if (!sigRes.ok || !sig.uploadUrl || !sig.signature) {
+    let optimized;
+    try {
+      optimized = await optimizeImageForUpload(file, AVATAR_IMAGE_OPTIMIZE);
+    } catch (err) {
       setBusy(false);
-      setStatus({ kind: "error", text: sig.error ?? "Upload unavailable." });
+      setStatus({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Could not process photo.",
+      });
       return;
     }
 
-    if (sig.maxBytes && file.size > sig.maxBytes) {
-      setBusy(false);
-      setStatus({ kind: "error", text: "Image must be 5 MB or smaller." });
-      return;
+    if (pendingPreviewRef.current) {
+      URL.revokeObjectURL(pendingPreviewRef.current);
     }
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("api_key", sig.apiKey ?? "");
-    formData.append("timestamp", String(sig.timestamp ?? ""));
-    formData.append("folder", sig.folder ?? "branchink");
-    formData.append("allowed_formats", sig.allowedFormats ?? "jpg,jpeg,png,webp,gif");
-    formData.append("signature", sig.signature);
-
-    const uploadRes = await fetch(sig.uploadUrl, { method: "POST", body: formData });
-    const uploadData = (await uploadRes.json()) as { secure_url?: string; error?: { message?: string } };
+    const previewUrl = URL.createObjectURL(optimized.file);
+    pendingPreviewRef.current = previewUrl;
+    const summary = describeOptimization(optimized);
+    setPendingAvatar({ file: optimized.file, previewUrl, summary });
     setBusy(false);
-
-    if (!uploadRes.ok || !uploadData.secure_url) {
-      setStatus({ kind: "error", text: uploadData.error?.message ?? "Image upload failed." });
-      return;
-    }
-
-    setImageUrl(uploadData.secure_url);
-    setStatus({ kind: "ok", text: "Photo ready. Click Save changes to apply." });
+    setStatus({
+      kind: "ok",
+      text: `Photo ready (${summary}). It will upload when you click Save changes.`,
+    });
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setStatus(null);
+
+    let nextImageUrl = imageUrl;
+    if (pendingAvatar) {
+      setStatus({ kind: "ok", text: "Uploading photo..." });
+      try {
+        nextImageUrl = await uploadImageToCloudinary(pendingAvatar.file);
+      } catch (err) {
+        setBusy(false);
+        setStatus({
+          kind: "error",
+          text: err instanceof Error ? err.message : "Image upload failed.",
+        });
+        return;
+      }
+    }
+
     const res = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, handle, email, bio, imageKey: imageUrl }),
+      body: JSON.stringify({ name, handle, email, bio, imageKey: nextImageUrl }),
     });
     const data = (await res.json()) as {
       error?: string;
@@ -118,9 +187,17 @@ export function ProfileEditor({
     };
     setBusy(false);
     if (!res.ok) {
+      if (pendingAvatar && nextImageUrl && nextImageUrl !== imageUrl) {
+        // Upload already succeeded; keep the uploaded URL so retrying save does not re-upload.
+        setImageUrl(nextImageUrl);
+        clearPendingAvatar();
+      }
       setStatus({ kind: "error", text: data.error ?? "Could not update profile." });
       return;
     }
+
+    setImageUrl(nextImageUrl);
+    clearPendingAvatar();
 
     const parts = ["Profile updated."];
     if (data.emailChangeRequested) {
@@ -192,7 +269,7 @@ export function ProfileEditor({
   }
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 w-full">
       {/* Public Profile Details */}
       <Card className="p-5 sm:p-6">
         <div>
@@ -207,9 +284,9 @@ export function ProfileEditor({
         <form onSubmit={handleSave} className="mt-5 space-y-5">
           {/* Avatar preview + clean upload button */}
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9f7] p-4 dark:border-[#222c38] dark:bg-[#0b0f14]">
-            {imageUrl ? (
+            {displayedImageUrl ? (
               <img
-                src={imageUrl}
+                src={displayedImageUrl}
                 alt={name || "Profile photo"}
                 referrerPolicy="no-referrer"
                 className="h-16 w-16 shrink-0 rounded-full border border-[#e5e7eb] object-cover dark:border-[#2a3441]"
@@ -224,11 +301,12 @@ export function ProfileEditor({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept={ACCEPTED_IMAGE_INPUT}
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) void handleAvatarUpload(file);
+                    e.target.value = "";
                   }}
                 />
                 <Button
@@ -240,26 +318,26 @@ export function ProfileEditor({
                 >
                   Change photo
                 </Button>
-                {imageUrl ? (
+                {displayedImageUrl ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     disabled={busy}
-                    onClick={() => setImageUrl(null)}
+                    onClick={() => {
+                      clearPendingAvatar();
+                      setImageUrl(null);
+                    }}
                   >
                     Remove
                   </Button>
                 ) : null}
               </div>
-              <p className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
-                JPG, PNG, WebP, or GIF. Max 5 MB. Click Save changes below to keep updates.
-              </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Display name</span>
               <input
                 value={name}
@@ -268,7 +346,7 @@ export function ProfileEditor({
                 className={inputClass}
               />
             </label>
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Username</span>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6b7280] dark:text-[#94a3b8]">
@@ -278,14 +356,28 @@ export function ProfileEditor({
                   value={handle}
                   onChange={(e) => setHandle(e.target.value.toLowerCase())}
                   required
-                  pattern="^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+                  pattern="^[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?$"
                   className={`${inputClass} pl-8`}
                 />
               </div>
+              {handleCheck.state === "checking" ? (
+                <span className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                  Checking availability...
+                </span>
+              ) : handleCheck.state === "available" ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0f766e] dark:text-[#5eead4]">
+                  <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" />
+                  {handleCheck.text}
+                </span>
+              ) : handleCheck.state === "unavailable" ? (
+                <span className="text-[11px] font-medium text-[#be123c] dark:text-[#fda4af]">
+                  {handleCheck.text}
+                </span>
+              ) : null}
             </label>
           </div>
 
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Email address</span>
               <Badge tone={emailVerified ? "pine" : "ochre"}>
@@ -310,7 +402,7 @@ export function ProfileEditor({
             )}
           </label>
 
-          <label className="block space-y-1.5 text-xs">
+          <label className="flex flex-col gap-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Short bio</span>
               <span className="font-mono text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
@@ -338,7 +430,11 @@ export function ProfileEditor({
               {status?.kind === "ok" ? <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" /> : null}
               {status?.text ?? ""}
             </span>
-            <Button type="submit" size="sm" disabled={busy}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={busy || handleCheck.state === "unavailable" || handleCheck.state === "checking"}
+            >
               {busy ? "Saving..." : "Save changes"}
             </Button>
           </div>
@@ -357,7 +453,7 @@ export function ProfileEditor({
         </p>
         <form onSubmit={handlePasswordSave} className="mt-4 space-y-4">
           {passwordSet ? (
-            <label className="block space-y-1.5 text-xs sm:max-w-sm">
+            <label className="flex flex-col gap-2 text-xs sm:max-w-sm">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
               <input
                 type="password"
@@ -370,7 +466,7 @@ export function ProfileEditor({
             </label>
           ) : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">New password</span>
               <input
                 type="password"
@@ -382,7 +478,7 @@ export function ProfileEditor({
                 className={inputClass}
               />
             </label>
-            <label className="block space-y-1.5 text-xs">
+            <label className="flex flex-col gap-2 text-xs">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Confirm new password</span>
               <input
                 type="password"
@@ -440,7 +536,7 @@ export function ProfileEditor({
             ) : null}
             <div className={`grid grid-cols-1 gap-4 ${passwordSet ? "sm:grid-cols-2" : ""}`}>
               {passwordSet ? (
-                <label className="block space-y-1.5 text-xs">
+                <label className="flex flex-col gap-2 text-xs">
                   <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
                   <input
                     type="password"
@@ -452,7 +548,7 @@ export function ProfileEditor({
                   />
                 </label>
               ) : null}
-              <label className="block space-y-1.5 text-xs">
+              <label className="flex flex-col gap-2 text-xs">
                 <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Type DELETE to confirm</span>
                 <input
                   value={deleteConfirm}

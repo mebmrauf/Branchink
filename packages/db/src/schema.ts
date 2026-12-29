@@ -41,6 +41,9 @@ export const users = pgTable(
     role: userRoleEnum("role").notNull().default("author"),
     status: userStatusEnum("status").notNull().default("active"),
     trustTier: trustTierEnum("trust_tier").notNull().default("new"),
+    totpEnabled: boolean("totp_enabled").notNull().default(false),
+    totpSecretEnc: text("totp_secret_enc"),
+    totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -410,4 +413,101 @@ export const emailOutbox = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("email_outbox_status_retry_idx").on(table.status, table.nextRetryAt)]
+);
+
+/**
+ * Active signed-in devices/sessions for per-device visibility and remote logout.
+ */
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceLabel: text("device_label").notNull(),
+    browser: text("browser").notNull(),
+    os: text("os").notNull(),
+    ipHash: text("ip_hash").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [index("user_sessions_user_active_idx").on(table.userId, table.revokedAt, table.expiresAt)]
+);
+
+/**
+ * WebAuthn / Passkey credentials (Face ID, Touch ID, Windows Hello, security keys).
+ */
+export const userPasskeys = pgTable(
+  "user_passkeys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    deviceType: text("device_type"),
+    backedUp: boolean("backed_up").notNull().default(false),
+    transports: jsonb("transports").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [index("user_passkeys_user_idx").on(table.userId, table.createdAt)]
+);
+
+/**
+ * Browser Web Push notification subscriptions (VAPID).
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    deviceLabel: text("device_label").notNull().default("Browser"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("push_subscriptions_endpoint_uidx").on(table.endpoint),
+    index("push_subscriptions_user_idx").on(table.userId),
+  ]
+);
+
+/**
+ * Isolated TOTP 2FA state for the separate admin console (never linked to public users).
+ */
+export const adminSecurity = pgTable("admin_security", {
+  email: text("email").primaryKey(),
+  totpEnabled: boolean("totp_enabled").notNull().default(false),
+  totpSecretEnc: text("totp_secret_enc"),
+  totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Isolated WebAuthn / Passkey credentials for the admin console.
+ */
+export const adminPasskeys = pgTable(
+  "admin_passkeys",
+  {
+    id: text("id").primaryKey(),
+    adminEmail: text("admin_email").notNull(),
+    name: text("name").notNull(),
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    deviceType: text("device_type"),
+    backedUp: boolean("backed_up").notNull().default(false),
+    transports: jsonb("transports").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [index("admin_passkeys_email_idx").on(table.adminEmail, table.createdAt)]
 );

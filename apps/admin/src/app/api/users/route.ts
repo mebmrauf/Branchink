@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, ilike, or } from "drizzle-orm";
-import { getAppLimits } from "@branchink/core";
+import { getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
 import { getDb, isDatabaseConfigured, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
+import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   const session = await getCurrentAdminSession();
   if (!session) {
     return NextResponse.json({ error: "Admin authentication required." }, { status: 401 });
   }
+  const limited = await enforceAdminRateLimit(request, RATE_LIMIT_POLICIES.adminRead);
+  if (limited) return limited;
 
   const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
   if (!isDatabaseConfigured(dbUrl)) {

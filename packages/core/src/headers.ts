@@ -15,7 +15,7 @@ export function buildSecurityHeaders(options: { isDev: boolean; allowTurnstile?:
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src 'self' https://challenges.cloudflare.com https://api.cloudinary.com${options.isDev ? " ws: wss:" : ""}`,
     `frame-src ${frameSrc}`,
@@ -32,6 +32,7 @@ export function buildSecurityHeaders(options: { isDev: boolean; allowTurnstile?:
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    { key: "Accept-CH", value: "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version" },
   ];
 
   if (!options.isDev) {

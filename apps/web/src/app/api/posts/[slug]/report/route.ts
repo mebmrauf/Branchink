@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { RATE_LIMIT_POLICIES } from "@branchink/core";
+import { getPublicAppUrl, RATE_LIMIT_POLICIES, verifySameOriginRequest } from "@branchink/core";
 import { getDb, isDatabaseConfigured, posts, reports } from "@branchink/db";
 import { enforceWebRateLimit } from "@/lib/rate-limit";
 import { getCurrentWebSession } from "@/lib/session";
@@ -15,6 +15,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Reporting is temporarily unavailable." }, { status: 503 });
   }

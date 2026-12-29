@@ -34,6 +34,7 @@ export const RATE_LIMIT_POLICIES = {
   reportSubmit: { name: "report_submit", limit: 5, windowMs: 60_000 * 60, edgeBucket: "api" },
   uploadSign: { name: "upload_sign", limit: 12, windowMs: 60_000 * 10, edgeBucket: "api" },
   adminModeration: { name: "admin_moderation", limit: 30, windowMs: 60_000, edgeBucket: "api" },
+  adminRead: { name: "admin_read", limit: 60, windowMs: 60_000, edgeBucket: "api" },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export interface CfRateLimiterBinding {

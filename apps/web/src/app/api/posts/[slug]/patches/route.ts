@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import {
   createPatchSchema,
+  getPublicAppUrl,
   RATE_LIMIT_POLICIES,
   renderSafeMarkdownHtml,
   reviewPatchSchema,
   sha256Hex,
+  verifySameOriginRequest,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, patches, postCoauthors, postRevisions, posts } from "@branchink/db";
 import { createNotification } from "@/lib/notifications";
@@ -16,6 +18,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Patch submissions are temporarily unavailable." }, { status: 503 });
   }
@@ -83,6 +88,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOriginRequest(request, getPublicAppUrl())) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "Patch review is temporarily unavailable." }, { status: 503 });
   }

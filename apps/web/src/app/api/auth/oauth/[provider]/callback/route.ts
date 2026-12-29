@@ -9,7 +9,11 @@ import {
   randomTokenHex,
 } from "@branchink/core";
 import { getDb, isDatabaseConfigured, oauthAccounts, users } from "@branchink/db";
-import { createWebSessionCookie } from "@/lib/session";
+import {
+  createSignedTempCookie,
+  createWebSessionCookie,
+  TWO_FACTOR_PENDING_COOKIE,
+} from "@/lib/session";
 
 const OAUTH_STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-bk_oauth_state" : "bk_oauth_state";
 
@@ -94,6 +98,7 @@ export async function GET(
         imageKey: string | null;
         role: "reader" | "author" | "moderator" | "admin";
         status: "active" | "suspended" | "banned";
+        totpEnabled: boolean;
       }
     | undefined;
 
@@ -106,6 +111,7 @@ export async function GET(
         imageKey: users.imageKey,
         role: users.role,
         status: users.status,
+        totpEnabled: users.totpEnabled,
       })
       .from(users)
       .where(eq(users.id, linked.userId))
@@ -128,6 +134,7 @@ export async function GET(
         imageKey: users.imageKey,
         role: users.role,
         status: users.status,
+        totpEnabled: users.totpEnabled,
       })
       .from(users)
       .where(eq(users.email, profile.email))
@@ -193,6 +200,7 @@ export async function GET(
         imageKey: safeAvatarUrl,
         role: "author",
         status: "active",
+        totpEnabled: false,
       };
     }
   }
@@ -207,6 +215,24 @@ export async function GET(
     return redirectWithError(baseUrl, "account_suspended");
   }
 
+  if (targetUser.totpEnabled) {
+    const challengeRes = NextResponse.redirect(new URL("/auth?twoFactor=1", baseUrl));
+    challengeRes.cookies.set(OAUTH_STATE_COOKIE, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+    const pendingCookie = await createSignedTempCookie(
+      TWO_FACTOR_PENDING_COOKIE,
+      { sub: targetUser.id },
+      300
+    );
+    challengeRes.cookies.set(pendingCookie.name, pendingCookie.value, pendingCookie.options);
+    return challengeRes;
+  }
+
   const response = NextResponse.redirect(new URL("/", baseUrl));
   response.cookies.set(OAUTH_STATE_COOKIE, "", {
     httpOnly: true,
@@ -215,12 +241,15 @@ export async function GET(
     path: "/",
     maxAge: 0,
   });
-  const cookie = await createWebSessionCookie({
-    id: targetUser.id,
-    email: targetUser.email,
-    handle: targetUser.handle,
-    role: targetUser.role,
-  });
+  const cookie = await createWebSessionCookie(
+    {
+      id: targetUser.id,
+      email: targetUser.email,
+      handle: targetUser.handle,
+      role: targetUser.role,
+    },
+    request
+  );
   response.cookies.set(cookie.name, cookie.value, cookie.options);
   return response;
 }

@@ -51,11 +51,11 @@ export function AdminUsersPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-[#222c38] bg-[#121820] p-5 sm:p-6">
+    <section className="rounded-2xl border border-[#e5e7eb] bg-white p-5 sm:p-6 dark:border-[#222c38] dark:bg-[#121820]">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-[#f3f4f6]">Users</h2>
-          <p className="mt-0.5 text-[11px] text-[#64748b]">
+          <h2 className="text-sm font-bold text-[#111827] dark:text-[#f3f4f6]">Users</h2>
+          <p className="mt-0.5 text-[11px] text-[#6b7280] dark:text-[#64748b]">
             Showing up to {limit} matching accounts.
           </p>
         </div>
@@ -71,12 +71,12 @@ export function AdminUsersPanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, @handle, email"
-            className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#2a3441] bg-[#0b0f14] px-3 text-xs text-[#f3f4f6] placeholder:text-[#64748b] focus:border-[#2dd4bf] focus:outline-none sm:w-64"
+            className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#e2e5ea] bg-[#f9fafb] px-3 text-xs text-[#111827] placeholder:text-[#6b7280] focus:border-[#0f766e] focus:outline-none sm:w-64 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf]"
           />
           <button
             type="submit"
             disabled={loading}
-            className="min-h-[38px] cursor-pointer rounded-xl border border-[#2a3441] bg-[#161e27] px-3.5 text-xs font-semibold text-[#f3f4f6] transition-colors hover:bg-[#1e2936] disabled:opacity-50"
+            className="min-h-[38px] cursor-pointer rounded-xl border border-[#e2e5ea] bg-white px-3.5 text-xs font-semibold text-[#111827] transition-colors hover:bg-[#f3f4f6] disabled:opacity-50 dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:bg-[#1e2936]"
           >
             {loading ? "..." : "Search"}
           </button>
@@ -85,13 +85,13 @@ export function AdminUsersPanel({
 
       <div className={`transition-opacity duration-150 ${loading ? "opacity-60" : "opacity-100"}`}>
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#2a3441] p-6 text-center text-xs text-[#94a3b8]">
+          <p className="rounded-xl border border-dashed border-[#d1d5db] p-6 text-center text-xs text-[#6b7280] dark:border-[#2a3441] dark:text-[#94a3b8]">
             No matching users found.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] text-left text-xs">
-              <thead className="border-b border-[#222c38] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748b]">
+              <thead className="border-b border-[#e5e7eb] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6b7280] dark:border-[#222c38] dark:text-[#64748b]">
                 <tr>
                   <th className="py-2.5 pr-3">User</th>
                   <th className="py-2.5 pr-3">Email</th>
@@ -99,17 +99,19 @@ export function AdminUsersPanel({
                   <th className="py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1e2733]">
+              <tbody className="divide-y divide-[#f1f3f5] dark:divide-[#1e2733]">
                 {rows.map((user) => (
                   <tr key={user.id}>
                     <td className="py-3 pr-3">
-                      <div className="font-semibold text-[#f3f4f6]">{user.name}</div>
-                      <div className="font-mono text-[11px] text-[#64748b]">@{user.handle}</div>
+                      <div className="font-semibold text-[#111827] dark:text-[#f3f4f6]">{user.name}</div>
+                      <div className="font-mono text-[11px] text-[#6b7280] dark:text-[#64748b]">
+                        @{user.handle}
+                      </div>
                     </td>
-                    <td className="py-3 pr-3 text-[#cbd5e1]">
+                    <td className="py-3 pr-3 text-[#374151] dark:text-[#cbd5e1]">
                       {user.email}
                       {user.emailVerified ? (
-                        <span className="ml-2 rounded-full bg-[#042f2e] px-2 py-0.5 text-[10px] font-semibold text-[#5eead4]">
+                        <span className="ml-2 rounded-full bg-[#f0fdfa] px-2 py-0.5 text-[10px] font-semibold text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
                           verified
                         </span>
                       ) : null}
@@ -118,10 +120,10 @@ export function AdminUsersPanel({
                       <span
                         className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] ${
                           user.status === "banned"
-                            ? "border-[#9f1239] bg-[#4c0519]/50 text-[#fda4af]"
+                            ? "border-[#fecdd3] bg-[#fff1f2] text-[#be123c] dark:border-[#9f1239] dark:bg-[#4c0519]/50 dark:text-[#fda4af]"
                             : user.status === "suspended"
-                            ? "border-[#92400e] bg-[#451a03]/50 text-[#fcd34d]"
-                            : "border-[#115e59] bg-[#042f2e]/70 text-[#5eead4]"
+                            ? "border-[#fde68a] bg-[#fffbeb] text-[#92400e] dark:border-[#92400e] dark:bg-[#451a03]/50 dark:text-[#fcd34d]"
+                            : "border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]"
                         }`}
                       >
                         {user.status}

@@ -34,81 +34,111 @@ export default async function HomePage({
   const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
-    <div className="bk-container py-[clamp(1.75rem,3.2vw,3rem)] space-y-10">
-      {/* Hero section */}
-      <section className="bk-hero-grid -mx-2 rounded-3xl px-2 py-6 sm:px-6 sm:py-8 lg:-mx-4 lg:px-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#99f6e4] bg-[#f0fdfa] px-3 py-1 text-xs font-semibold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e]/70 dark:text-[#5eead4]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0f766e] dark:bg-[#2dd4bf]" />
-            Living writing for the modern web
-          </p>
-          <h1 className="bk-serif mt-4 text-[clamp(2.25rem,4.9vw,3.65rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
-            Publish once.
-            <span className="block text-[#0f766e] dark:text-[#2dd4bf]">Keep it true.</span>
-          </h1>
-          <p className="mt-4 max-w-[52ch] text-[15.5px] sm:text-[17px] leading-relaxed text-[#4b5563] dark:text-[#cbd5e1]">
-            Static blogs quietly go stale. On BranchInk, every post evolves with clear Editions,
-            reader edits that earn co-author credit, and one-click forks that honor the original.
-          </p>
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-            <Link href="/write" className="w-full sm:w-auto">
-              <Button size="md" className="w-full sm:w-auto">
-                <PenIcon className="h-4 w-4" />
-                Write a post
-              </Button>
-            </Link>
-            <Link
-              href="/posts/neon-postgres-cloudflare-workers-notes"
-              className="w-full sm:w-auto"
+    <div className="bk-container">
+      {/* Full first-viewport showcase hero */}
+      <div className="flex flex-col justify-between py-6 sm:py-8 lg:min-h-[calc(100svh-4rem)] lg:py-10 gap-8">
+        <section className="bk-hero-grid rounded-2xl border border-[#e5e7eb]/70 px-4 py-6 sm:rounded-3xl sm:border-transparent sm:px-6 sm:py-8 md:px-7 md:py-10 lg:-mx-4 lg:px-8 grid flex-1 grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-12 dark:border-[#222c38]/70 dark:sm:border-transparent">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0f766e] dark:text-[#2dd4bf]">
+              v1 · Living Editions
+            </p>
+            <h1 className="bk-serif mt-2.5 text-[clamp(2.2rem,5.2vw,3.9rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#111827] dark:text-[#f3f4f6]">
+              Publish once.
+              <span className="block text-[#0f766e] dark:text-[#2dd4bf]">Keep it true.</span>
+            </h1>
+            <p className="mt-4 max-w-[44ch] text-[15.5px] leading-relaxed text-[#4b5563] sm:text-[17px] dark:text-[#cbd5e1]">
+              Static blogs go stale. BranchInk keeps posts alive with clear Editions, reader edits, and clean forks.
+            </p>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+              <Link href="/write" className="w-full sm:w-auto">
+                <Button size="md" className="w-full sm:w-auto">
+                  <PenIcon className="h-4 w-4" />
+                  Write a post
+                </Button>
+              </Link>
+              <Link
+                href={posts[0]?.slug ? `/posts/${posts[0].slug}` : "/search"}
+                className="w-full sm:w-auto"
+              >
+                <Button variant="secondary" size="md" className="w-full sm:w-auto">
+                  See a live example
+                  <ArrowRightIcon className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          <HeroInteractiveDemo />
+        </section>
+
+        {/* Compact hairline-divided 3-step explainer + scroll anchor */}
+        <div className="space-y-5">
+          <section
+            aria-label="How BranchInk works"
+            className="grid grid-cols-1 divide-y divide-[#e5e7eb] border-y border-[#e5e7eb] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#222c38] dark:border-[#222c38]"
+          >
+            {[
+              {
+                step: "1",
+                icon: PenIcon,
+                title: "Versioned Editions",
+                desc: "Update posts with a short changelog note while earlier versions stay readable.",
+              },
+              {
+                step: "2",
+                icon: GitPullIcon,
+                title: "Reader suggestions",
+                desc: "Merge paragraph fixes from readers and credit them as co-authors automatically.",
+              },
+              {
+                step: "3",
+                icon: GitBranchIcon,
+                title: "Clean forks",
+                desc: "Spin up your own take on any guide while linking directly back to the original.",
+              },
+            ].map(({ step, icon: Icon, title, desc }) => (
+              <div
+                key={step}
+                className="flex items-start gap-3 py-4 sm:px-5 sm:first:pl-1 sm:last:pr-1"
+              >
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#0f766e] dark:text-[#2dd4bf]" />
+                <div className="min-w-0">
+                  <h2 className="text-xs font-bold text-[#111827] dark:text-[#f3f4f6]">
+                    {title}
+                  </h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
+                    {desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#6b7280] dark:text-[#94a3b8]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums">
+              <span>
+                <strong className="text-[#111827] dark:text-[#f3f4f6]">{posts.length}</strong> living posts
+              </span>
+              <span>
+                <strong className="text-[#111827] dark:text-[#f3f4f6]">{totalEditions}</strong> editions
+              </span>
+              <span>
+                <strong className="text-[#111827] dark:text-[#f3f4f6]">{activeAuthors.length}</strong> active writers
+              </span>
+            </div>
+            <a
+              href="#feed"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#0f766e] transition-colors hover:text-[#0d625b] dark:text-[#2dd4bf] dark:hover:text-[#5eead4]"
             >
-              <Button variant="secondary" size="md" className="w-full sm:w-auto">
-                See a live example
-                <ArrowRightIcon className="h-4 w-4" />
-              </Button>
-            </Link>
+              Explore community feed
+              <span aria-hidden="true">↓</span>
+            </a>
           </div>
         </div>
+      </div>
 
-        <HeroInteractiveDemo />
-      </section>
-
-      {/* Plain-English 3-step explainer */}
-      <section aria-label="How BranchInk works" className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        {[
-          {
-            step: "1",
-            icon: PenIcon,
-            title: "Write & publish Editions",
-            desc: "Every update saves a new Edition with a short note showing what changed and why.",
-          },
-          {
-            step: "2",
-            icon: GitPullIcon,
-            title: "Accept reader suggestions",
-            desc: "Readers highlight any paragraph to propose a fix. Accept it and they become a co-author.",
-          },
-          {
-            step: "3",
-            icon: GitBranchIcon,
-            title: "Fork with full credit",
-            desc: "Build your own version of any guide while automatically linking back to the original.",
-          },
-        ].map(({ step, icon: Icon, title, desc }) => (
-          <Card key={step} className="p-4 sm:p-5 flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0fdfa] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
-              <Icon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[#111827] dark:text-[#f3f4f6]">
-                {title}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
-                {desc}
-              </p>
-            </div>
-          </Card>
-        ))}
-      </section>
+      {/* Below-the-fold community topics, feed & sidebar */}
+      <div id="feed" className="scroll-mt-20 space-y-7 pt-6 sm:pt-10 border-t border-[#e5e7eb]/80 dark:border-[#222c38]/80">
 
       {/* Bounded topic pills */}
       <section aria-label="Browse by topic" className="flex flex-wrap items-center gap-2">
@@ -209,6 +239,7 @@ export default async function HomePage({
                         <img
                           src={author.imageUrl}
                           alt={author.name}
+                          loading="lazy"
                           referrerPolicy="no-referrer"
                           className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#e5e7eb] dark:ring-[#2a3441]"
                         />
@@ -232,6 +263,7 @@ export default async function HomePage({
             </Card>
           ) : null}
         </aside>
+      </div>
       </div>
     </div>
   );
