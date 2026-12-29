@@ -1,0 +1,191 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import {
+  constantTimeEqual,
+  exchangeOAuthCodeForProfile,
+  getPublicAppUrl,
+  isOAuthProvider,
+  randomTokenHex,
+} from "@branchink/core";
+import { getDb, isDatabaseConfigured, oauthAccounts, users } from "@branchink/db";
+import { createWebSessionCookie } from "@/lib/session";
+
+const OAUTH_STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-bk_oauth_state" : "bk_oauth_state";
+
+function getProviderCreds(provider: "github" | "google") {
+  if (provider === "github") {
+    return {
+      clientId: process.env.GITHUB_CLIENT_ID?.trim() ?? "",
+      clientSecret: process.env.GITHUB_CLIENT_SECRET?.trim() ?? "",
+    };
+  }
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
+  };
+}
+
+function redirectWithError(baseUrl: string, code: string) {
+  const res = NextResponse.redirect(new URL(`/auth?error=${encodeURIComponent(code)}`, baseUrl));
+  res.cookies.set(OAUTH_STATE_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return res;
+}
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ provider: string }> }
+) {
+  const { provider } = await context.params;
+  const baseUrl = getPublicAppUrl() || request.nextUrl.origin;
+
+  if (!isOAuthProvider(provider) || !isDatabaseConfigured()) {
+    return redirectWithError(baseUrl, "oauth_unavailable");
+  }
+
+  const creds = getProviderCreds(provider);
+  if (!creds.clientId || !creds.clientSecret) {
+    return redirectWithError(baseUrl, "oauth_unavailable");
+  }
+
+  const code = request.nextUrl.searchParams.get("code") ?? "";
+  const state = request.nextUrl.searchParams.get("state") ?? "";
+  const storedState = request.cookies.get(OAUTH_STATE_COOKIE)?.value ?? "";
+  const expectedState = `${provider}:${state}`;
+
+  if (!code || !state || !storedState || !(await constantTimeEqual(storedState, expectedState))) {
+    return redirectWithError(baseUrl, "oauth_state_invalid");
+  }
+
+  const redirectUri = `${baseUrl}/api/auth/oauth/${provider}/callback`;
+  const exchanged = await exchangeOAuthCodeForProfile({
+    provider,
+    clientId: creds.clientId,
+    clientSecret: creds.clientSecret,
+    redirectUri,
+    code,
+  });
+  if (!exchanged.ok) {
+    return redirectWithError(baseUrl, exchanged.error);
+  }
+
+  const { profile } = exchanged;
+  const db = getDb();
+
+  // 1. Existing linked OAuth account?
+  const [linked] = await db
+    .select({ userId: oauthAccounts.userId })
+    .from(oauthAccounts)
+    .where(
+      and(
+        eq(oauthAccounts.provider, profile.provider),
+        eq(oauthAccounts.providerAccountId, profile.providerAccountId)
+      )
+    )
+    .limit(1);
+
+  let targetUser:
+    | { id: string; email: string; handle: string; role: "reader" | "author" | "moderator" | "admin"; status: "active" | "suspended" | "banned" }
+    | undefined;
+
+  if (linked) {
+    [targetUser] = await db
+      .select({ id: users.id, email: users.email, handle: users.handle, role: users.role, status: users.status })
+      .from(users)
+      .where(eq(users.id, linked.userId))
+      .limit(1);
+  } else {
+    // 2. Existing user with matching verified email? Link this provider safely.
+    [targetUser] = await db
+      .select({ id: users.id, email: users.email, handle: users.handle, role: users.role, status: users.status })
+      .from(users)
+      .where(eq(users.email, profile.email))
+      .limit(1);
+
+    if (targetUser) {
+      if (targetUser.status !== "active") {
+        return redirectWithError(baseUrl, targetUser.status === "banned" ? "account_banned" : "account_suspended");
+      }
+      await db.insert(oauthAccounts).values({
+        id: crypto.randomUUID(),
+        userId: targetUser.id,
+        provider: profile.provider,
+        providerAccountId: profile.providerAccountId,
+      });
+      await db
+        .update(users)
+        .set({ emailVerified: true, updatedAt: new Date() })
+        .where(eq(users.id, targetUser.id));
+    } else {
+      // 3. Create new account with a unique handle.
+      let handle = profile.suggestedHandle;
+      const [existingHandle] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.handle, handle))
+        .limit(1);
+      if (existingHandle) {
+        handle = `${handle.slice(0, 22)}-${randomTokenHex(2)}`;
+      }
+
+      const userId = crypto.randomUUID();
+      await db.insert(users).values({
+        id: userId,
+        name: profile.name,
+        handle,
+        email: profile.email,
+        emailVerified: true,
+        passwordHash: null,
+        role: "author",
+        status: "active",
+        trustTier: "new",
+      });
+      await db.insert(oauthAccounts).values({
+        id: crypto.randomUUID(),
+        userId,
+        provider: profile.provider,
+        providerAccountId: profile.providerAccountId,
+      });
+
+      targetUser = {
+        id: userId,
+        email: profile.email,
+        handle,
+        role: "author",
+        status: "active",
+      };
+    }
+  }
+
+  if (!targetUser) {
+    return redirectWithError(baseUrl, "oauth_failed");
+  }
+  if (targetUser.status === "banned") {
+    return redirectWithError(baseUrl, "account_banned");
+  }
+  if (targetUser.status === "suspended") {
+    return redirectWithError(baseUrl, "account_suspended");
+  }
+
+  const response = NextResponse.redirect(new URL("/", baseUrl));
+  response.cookies.set(OAUTH_STATE_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  const cookie = await createWebSessionCookie({
+    id: targetUser.id,
+    email: targetUser.email,
+    handle: targetUser.handle,
+    role: targetUser.role,
+  });
+  response.cookies.set(cookie.name, cookie.value, cookie.options);
+  return response;
+}
