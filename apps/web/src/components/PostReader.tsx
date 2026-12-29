@@ -233,6 +233,12 @@ export function PostReader({
                   {showDiff ? "Read Edition" : `Diff v${previousEdition.editionNumber} → v${activeEdition.editionNumber}`}
                 </Button>
               ) : null}
+              <a
+                href={`/posts/${post.slug}/md?v=${activeEdition.editionNumber}`}
+                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#d6d1c7] bg-white px-2.5 font-mono text-[11px] font-medium text-[#52524e] hover:bg-[#efece6] sm:min-h-[32px]"
+              >
+                .md
+              </a>
               <Button variant="primary" size="sm" disabled={busy} onClick={handleFork}>
                 Fork ({post.forkCount})
               </Button>

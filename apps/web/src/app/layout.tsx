@@ -19,10 +19,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="border-t border-stone-200/80 bg-white/60 py-8 mt-16">
           <div className="mx-auto max-w-5xl px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
             <p>Branchink · Living, forkable posts built on Next.js, Neon Postgres &amp; Cloudflare Workers.</p>
-            <div className="flex items-center gap-4">
-              <a href="/write" className="hover:text-stone-900">Write</a>
-              <a href="/auth" className="hover:text-stone-900">Sign in</a>
-              <a href="https://github.com/mebmrauf/Branchink" target="_blank" rel="noreferrer" className="hover:text-stone-900">GitHub</a>
+            <div className="flex flex-wrap items-center gap-4">
+              <a href="/search" className="hover:text-[#14181c]">Search</a>
+              <a href="/write" className="hover:text-[#14181c]">Write</a>
+              <a href="/feed.xml" className="hover:text-[#14181c]">RSS</a>
+              <a href="/llms.txt" className="hover:text-[#14181c]">llms.txt</a>
+              <a href="https://github.com/mebmrauf/Branchink" target="_blank" rel="noreferrer" className="hover:text-[#14181c]">GitHub</a>
             </div>
           </div>
         </footer>
