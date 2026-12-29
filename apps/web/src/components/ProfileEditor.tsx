@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card } from "@branchink/ui";
+import { Badge, Button, Card } from "@branchink/ui";
+import { CheckCircleIcon } from "./Icons";
 
 export function ProfileEditor({
   initialName,
@@ -24,6 +25,7 @@ export function ProfileEditor({
   initialImageUrl: string | null;
 }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName);
   const [handle, setHandle] = useState(initialHandle);
   const [email, setEmail] = useState(initialEmail);
@@ -46,9 +48,12 @@ export function ProfileEditor({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const inputClass =
+    "min-h-[42px] w-full rounded-xl border border-[#e2e5ea] bg-white px-3.5 py-2 text-sm text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#0b0f14] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20";
+
   async function handleAvatarUpload(file: File) {
     setBusy(true);
-    setStatus({ kind: "ok", text: "Preparing upload..." });
+    setStatus({ kind: "ok", text: "Uploading photo..." });
 
     const sigRes = await fetch("/api/uploads/cloudinary", { method: "POST" });
     const sig = (await sigRes.json()) as {
@@ -92,7 +97,7 @@ export function ProfileEditor({
     }
 
     setImageUrl(uploadData.secure_url);
-    setStatus({ kind: "ok", text: "New avatar ready. Click Save profile to apply and remove the previous image." });
+    setStatus({ kind: "ok", text: "Photo ready. Click Save changes to apply." });
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -117,14 +122,13 @@ export function ProfileEditor({
       return;
     }
 
-    const parts = ["Profile saved."];
-    if (data.deletedPreviousImage) parts.push("Previous avatar removed.");
+    const parts = ["Profile updated."];
     if (data.emailChangeRequested) {
       setPendingEmail(email);
       parts.push(
         data.verificationSent
-          ? `Verification link sent to ${email}. Confirm it to complete the email change.`
-          : "Email change saved as pending, but the verification email could not be sent right now."
+          ? `Check ${email} to confirm your new email address.`
+          : "Email change saved as pending, but the verification link could not be sent right now."
       );
     }
     setStatus({ kind: "ok", text: parts.join(" ") });
@@ -188,118 +192,186 @@ export function ProfileEditor({
   }
 
   return (
-    <div className="space-y-4">
-      <Card className="p-5">
-        <h2 className="text-sm font-semibold text-[#14181c] dark:text-[#f7f5f0]">Account &amp; Profile Settings</h2>
-        <form onSubmit={handleSave} className="mt-4 space-y-3.5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Display Name</span>
+    <div className="space-y-5 max-w-3xl">
+      {/* Public Profile Details */}
+      <Card className="p-5 sm:p-6">
+        <div>
+          <h2 className="text-base font-bold text-[#111827] dark:text-[#f3f4f6]">
+            Profile Details
+          </h2>
+          <p className="mt-0.5 text-xs text-[#6b7280] dark:text-[#94a3b8]">
+            This information appears on your public profile and next to your posts.
+          </p>
+        </div>
+
+        <form onSubmit={handleSave} className="mt-5 space-y-5">
+          {/* Avatar preview + clean upload button */}
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9f7] p-4 dark:border-[#222c38] dark:bg-[#0b0f14]">
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={name || "Profile photo"}
+                referrerPolicy="no-referrer"
+                className="h-16 w-16 shrink-0 rounded-full border border-[#e5e7eb] object-cover dark:border-[#2a3441]"
+              />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#99f6e4] bg-[#f0fdfa] text-xl font-bold text-[#0f766e] dark:border-[#115e59] dark:bg-[#042f2e] dark:text-[#5eead4]">
+                {(name || handle || "U").slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleAvatarUpload(file);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Change photo
+                </Button>
+                {imageUrl ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setImageUrl(null)}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                JPG, PNG, WebP, or GIF. Max 5 MB. Click Save changes below to keep updates.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Display name</span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                className={inputClass}
               />
             </label>
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Handle</span>
-              <input
-                value={handle}
-                onChange={(e) => setHandle(e.target.value)}
-                required
-                pattern="^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">
-                Email {emailVerified ? "(Verified)" : "(Unverified)"}
-              </span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
-              />
-              {pendingEmail ? (
-                <span className="block text-[11px] text-[#9a3412] dark:text-[#fbbf24]">
-                  Pending verification for {pendingEmail}. Your current email stays active until confirmed.
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Username</span>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6b7280] dark:text-[#94a3b8]">
+                  @
                 </span>
-              ) : null}
-            </label>
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Profile Photo (JPG, PNG, WebP, GIF)</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleAvatarUpload(file);
-                }}
-                className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] px-3 py-1.5 text-xs text-[#52524e] dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#9aa4ae]"
-              />
+                <input
+                  value={handle}
+                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                  required
+                  pattern="^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+                  className={`${inputClass} pl-8`}
+                />
+              </div>
             </label>
           </div>
 
-          <label className="block space-y-1 text-xs">
-            <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Short Bio</span>
+          <label className="block space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Email address</span>
+              <Badge tone={emailVerified ? "pine" : "ochre"}>
+                {emailVerified ? "Verified" : "Unverified"}
+              </Badge>
+            </div>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className={inputClass}
+            />
+            {pendingEmail ? (
+              <span className="block text-[11px] text-[#b45309] dark:text-[#fcd34d]">
+                Waiting for confirmation on {pendingEmail}. Your current email stays active until verified.
+              </span>
+            ) : (
+              <span className="block text-[11px] text-[#6b7280] dark:text-[#94a3b8]">
+                Changing your email sends a confirmation link to the new address.
+              </span>
+            )}
+          </label>
+
+          <label className="block space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Short bio</span>
+              <span className="font-mono text-[11px] text-[#6b7280] tabular-nums dark:text-[#94a3b8]">
+                {bio.length}/320
+              </span>
+            </div>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              rows={2}
+              rows={3}
               maxLength={320}
-              className="w-full rounded-lg border border-[#d6d1c7] bg-white p-2.5 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+              placeholder="Tell readers what you write about..."
+              className={`${inputClass} min-h-[5.5rem] resize-y`}
             />
           </label>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f1f3f5] pt-4 dark:border-[#1e2733]">
             <span
-              className={`text-xs ${
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                 status?.kind === "error"
-                  ? "text-[#881337] dark:text-[#fecdd3]"
-                  : "text-[#73706a] dark:text-[#9aa4ae]"
+                  ? "text-[#be123c] dark:text-[#fda4af]"
+                  : "text-[#0f766e] dark:text-[#5eead4]"
               }`}
             >
+              {status?.kind === "ok" ? <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" /> : null}
               {status?.text ?? ""}
             </span>
             <Button type="submit" size="sm" disabled={busy}>
-              {busy ? "Saving..." : "Save profile"}
+              {busy ? "Saving..." : "Save changes"}
             </Button>
           </div>
         </form>
       </Card>
 
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-[#14181c] dark:text-[#f7f5f0]">
-          {passwordSet ? "Change Password" : "Set a Password"}
+      {/* Password Settings */}
+      <Card className="p-5 sm:p-6">
+        <h3 className="text-base font-bold text-[#111827] dark:text-[#f3f4f6]">
+          {passwordSet ? "Password" : "Set a Password"}
         </h3>
-        <p className="mt-0.5 text-xs text-[#52524e] dark:text-[#9aa4ae]">
+        <p className="mt-0.5 text-xs text-[#6b7280] dark:text-[#94a3b8]">
           {passwordSet
-            ? "Update your sign-in password (minimum 8 characters)."
+            ? "Update your sign-in password (at least 8 characters)."
             : "Add a password so you can sign in with either GitHub or your email and password."}
         </p>
-        <form onSubmit={handlePasswordSave} className="mt-4 space-y-3">
+        <form onSubmit={handlePasswordSave} className="mt-4 space-y-4">
           {passwordSet ? (
-            <label className="block space-y-1 text-xs sm:max-w-sm">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
+            <label className="block space-y-1.5 text-xs sm:max-w-sm">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
               <input
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                className={inputClass}
               />
             </label>
           ) : null}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">New Password</span>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">New password</span>
               <input
                 type="password"
                 value={newPassword}
@@ -307,11 +379,11 @@ export function ProfileEditor({
                 required
                 minLength={8}
                 autoComplete="new-password"
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                className={inputClass}
               />
             </label>
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Confirm New Password</span>
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Confirm new password</span>
               <input
                 type="password"
                 value={confirmNewPassword}
@@ -319,16 +391,16 @@ export function ProfileEditor({
                 required
                 minLength={8}
                 autoComplete="new-password"
-                className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                className={inputClass}
               />
             </label>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f1f3f5] pt-4 dark:border-[#1e2733]">
             <span
-              className={`text-xs ${
+              className={`text-xs font-medium ${
                 passwordStatus?.kind === "error"
-                  ? "text-[#881337] dark:text-[#fecdd3]"
-                  : "text-[#134e4a] dark:text-[#99f6e4]"
+                  ? "text-[#be123c] dark:text-[#fda4af]"
+                  : "text-[#0f766e] dark:text-[#5eead4]"
               }`}
             >
               {passwordStatus?.text ?? ""}
@@ -340,12 +412,13 @@ export function ProfileEditor({
         </form>
       </Card>
 
-      <Card className="border-[#f0c7d3] p-5 dark:border-[#7f1d1d]/70">
+      {/* Danger Zone */}
+      <Card className="border-[#fecdd3] p-5 sm:p-6 dark:border-[#7f1d1d]/70">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#881337] dark:text-[#fda4af]">Delete Account</h3>
-            <p className="mt-0.5 text-xs text-[#52524e] dark:text-[#9aa4ae]">
-              Permanently remove your profile, posts, revisions, patches, comments, reactions, and uploaded avatar.
+            <h3 className="text-base font-bold text-[#be123c] dark:text-[#fda4af]">Delete Account</h3>
+            <p className="mt-0.5 text-xs text-[#4b5563] dark:text-[#94a3b8]">
+              Permanently deletes your profile, posts, suggestions, comments, likes, and uploaded photo.
             </p>
           </div>
           {!deleteOpen ? (
@@ -356,34 +429,37 @@ export function ProfileEditor({
         </div>
 
         {deleteOpen ? (
-          <form onSubmit={handleDeleteAccount} className="mt-4 space-y-3 border-t border-[#f0c7d3] pt-4 dark:border-[#7f1d1d]/50">
+          <form
+            onSubmit={handleDeleteAccount}
+            className="mt-4 space-y-4 border-t border-[#fecdd3] pt-4 dark:border-[#7f1d1d]/50"
+          >
             {deleteError ? (
-              <div className="rounded-lg border border-[#f0c7d3] bg-[#fcebef] px-3 py-2 text-xs text-[#881337] dark:border-[#7f1d1d] dark:bg-[#2a1216] dark:text-[#fecdd3]">
+              <div className="rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-2.5 text-xs text-[#be123c] dark:border-[#7f1d1d] dark:bg-[#4c0519]/40 dark:text-[#fda4af]">
                 {deleteError}
               </div>
             ) : null}
-            <div className={`grid grid-cols-1 gap-3 ${passwordSet ? "sm:grid-cols-2" : ""}`}>
+            <div className={`grid grid-cols-1 gap-4 ${passwordSet ? "sm:grid-cols-2" : ""}`}>
               {passwordSet ? (
-                <label className="block space-y-1 text-xs">
-                  <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Current Password</span>
+                <label className="block space-y-1.5 text-xs">
+                  <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Current password</span>
                   <input
                     type="password"
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#881337] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                    className={inputClass}
                   />
                 </label>
               ) : null}
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[#52524e] dark:text-[#9aa4ae]">Type DELETE to confirm</span>
+              <label className="block space-y-1.5 text-xs">
+                <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">Type DELETE to confirm</span>
                 <input
                   value={deleteConfirm}
                   onChange={(e) => setDeleteConfirm(e.target.value)}
                   placeholder="DELETE"
                   required
-                  className="w-full rounded-lg border border-[#d6d1c7] bg-white px-3 py-2 text-sm text-[#14181c] focus:border-[#881337] focus:outline-none dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0]"
+                  className={inputClass}
                 />
               </label>
             </div>

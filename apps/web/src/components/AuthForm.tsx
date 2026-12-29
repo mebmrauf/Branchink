@@ -69,8 +69,8 @@ export function AuthForm({
 
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
-      <Card className="p-6 sm:p-7">
-        <div className="mb-6 flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-1 text-sm font-medium dark:border-[#252e38] dark:bg-[#101418]">
+      <Card className="p-6 sm:p-8">
+        <div className="mb-6 flex rounded-xl border border-[#e5e7eb] bg-[#f3f4f6] p-1 text-sm font-semibold dark:border-[#222c38] dark:bg-[#0b0f14]">
           <button
             type="button"
             onClick={() => {
@@ -78,10 +78,10 @@ export function AuthForm({
               loadedAtRef.current = Date.now();
               setStatus(null);
             }}
-            className={`min-h-[38px] flex-1 rounded-md transition-colors ${
+            className={`min-h-[38px] flex-1 cursor-pointer rounded-lg transition-all ${
               mode === "login"
-                ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]"
-                : "text-[#52524e] dark:text-[#9aa4ae]"
+                ? "bg-white text-[#111827] shadow-sm dark:bg-[#161e27] dark:text-[#f3f4f6]"
+                : "text-[#6b7280] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:text-[#f3f4f6]"
             }`}
           >
             Sign in
@@ -93,23 +93,23 @@ export function AuthForm({
               loadedAtRef.current = Date.now();
               setStatus(null);
             }}
-            className={`min-h-[38px] flex-1 rounded-md transition-colors ${
+            className={`min-h-[38px] flex-1 cursor-pointer rounded-lg transition-all ${
               mode === "register"
-                ? "bg-white text-[#14181c] shadow-sm dark:bg-[#1f2933] dark:text-[#f7f5f0]"
-                : "text-[#52524e] dark:text-[#9aa4ae]"
+                ? "bg-white text-[#111827] shadow-sm dark:bg-[#161e27] dark:text-[#f3f4f6]"
+                : "text-[#6b7280] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:text-[#f3f4f6]"
             }`}
           >
             Create account
           </button>
         </div>
 
-        <h1 className="bk-serif text-2xl font-bold tracking-tight text-[#14181c] dark:text-[#f7f5f0]">
+        <h1 className="bk-serif text-[1.75rem] font-bold tracking-tight text-[#111827] dark:text-[#f3f4f6]">
           {mode === "login" ? "Welcome back" : "Join BranchInk"}
         </h1>
-        <p className="mt-1 text-xs leading-relaxed text-[#52524e] dark:text-[#9aa4ae]">
+        <p className="mt-1 text-xs leading-relaxed text-[#4b5563] dark:text-[#94a3b8]">
           {mode === "register"
-            ? "Passwords require at least 8 characters. We will email you a verification link."
-            : "Sign in with your BranchInk email and password."}
+            ? "Use at least 8 characters for your password. We will send a quick verification link."
+            : "Sign in to write posts, suggest edits, bookmark, and follow authors."}
         </p>
 
         {status ? (

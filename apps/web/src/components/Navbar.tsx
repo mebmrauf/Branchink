@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button, Logo } from "@branchink/ui";
+import { BellIcon, LogoutIcon, PenIcon, SearchIcon } from "./Icons";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar({
@@ -15,6 +16,8 @@ export function Navbar({
   unreadCount?: number;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const handle = userHandle ?? userEmail?.split("@")[0] ?? "";
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -22,65 +25,115 @@ export function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e4e0d8] bg-[#f7f5f0]/95 backdrop-blur dark:border-[#252e38] dark:bg-[#101418]/95">
-      <div className="bk-container flex h-16 items-center justify-between gap-2">
-        <Link
-          href="/"
-          className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#134e4a] focus-visible:ring-offset-2 dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#101418]"
-        >
-          <Logo subtitle="Living Posts" />
-        </Link>
-
-        <nav className="flex items-center gap-1.5 sm:gap-2">
+    <header className="sticky top-0 z-30 border-b border-[#e5e7eb]/90 bg-[#f8f9f7]/90 backdrop-blur-md dark:border-[#222c38] dark:bg-[#0b0f14]/90">
+      <div className="bk-container flex h-16 items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-4 lg:gap-6 min-w-0">
           <Link
             href="/"
-            className="hidden md:inline-flex min-h-[36px] items-center rounded-lg px-3 text-sm font-medium text-[#52524e] transition-colors hover:bg-[#efece6] hover:text-[#14181c] dark:text-[#c5ccd4] dark:hover:bg-[#171d23] dark:hover:text-[#f7f5f0]"
+            className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] focus-visible:ring-offset-2 dark:focus-visible:ring-[#2dd4bf] dark:focus-visible:ring-offset-[#0b0f14]"
           >
-            Index
+            <Logo subtitle="Living Posts" />
           </Link>
+
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
+            <Link
+              href="/"
+              aria-current={pathname === "/" ? "page" : undefined}
+              className={`inline-flex min-h-[36px] items-center rounded-xl px-3 text-sm font-medium transition-colors ${
+                pathname === "/"
+                  ? "bg-[#e6f4f1] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]"
+                  : "text-[#4b5563] hover:bg-[#eef0f3] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:bg-[#161e27] dark:hover:text-[#f3f4f6]"
+              }`}
+            >
+              Explore
+            </Link>
+            <Link
+              href="/search"
+              aria-current={pathname.startsWith("/search") ? "page" : undefined}
+              className={`inline-flex min-h-[36px] items-center rounded-xl px-3 text-sm font-medium transition-colors ${
+                pathname.startsWith("/search")
+                  ? "bg-[#e6f4f1] text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]"
+                  : "text-[#4b5563] hover:bg-[#eef0f3] hover:text-[#111827] dark:text-[#94a3b8] dark:hover:bg-[#161e27] dark:hover:text-[#f3f4f6]"
+              }`}
+            >
+              Topics
+            </Link>
+          </nav>
+        </div>
+
+        {/* Desktop quick search bar */}
+        <form action="/search" method="GET" className="hidden lg:flex flex-1 max-w-xs items-center">
+          <div className="relative w-full">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b7280] dark:text-[#64748b]" />
+            <input
+              type="search"
+              name="q"
+              aria-label="Search posts and topics"
+              placeholder="Search posts or topics..."
+              className="h-9 w-full rounded-xl border border-[#e2e5ea] bg-white pl-9 pr-3 text-xs text-[#111827] placeholder:text-[#6b7280] transition-colors focus:border-[#0f766e] focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 dark:border-[#2a3441] dark:bg-[#121820] dark:text-[#f3f4f6] dark:placeholder:text-[#64748b] dark:focus:border-[#2dd4bf] dark:focus:ring-[#2dd4bf]/20"
+            />
+          </div>
+        </form>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link
             href="/search"
-            className="inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-xs sm:text-sm font-medium text-[#52524e] transition-colors hover:bg-[#efece6] hover:text-[#14181c] dark:text-[#c5ccd4] dark:hover:bg-[#171d23] dark:hover:text-[#f7f5f0]"
+            aria-label="Search posts"
+            className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[#e2e5ea] bg-white text-[#4b5563] transition-colors hover:bg-[#f3f4f6] hover:text-[#111827] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#94a3b8] dark:hover:bg-[#1e2936] dark:hover:text-[#f3f4f6]"
           >
-            Search
+            <SearchIcon className="h-4 w-4" />
           </Link>
+
           <ThemeToggle />
-          <Link href="/write">
-            <Button variant="secondary" size="sm">Write</Button>
+
+          <Link href="/write" aria-label="Write a post" title="Write a post">
+            <Button variant="secondary" size="sm" className="gap-1.5" tabIndex={-1}>
+              <PenIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Write</span>
+            </Button>
           </Link>
+
           {userEmail ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 href="/notifications"
                 aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
-                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#d6d1c7] bg-white text-[#52524e] transition-colors hover:bg-[#efece6] hover:text-[#14181c] dark:border-[#2f3a47] dark:bg-[#171d23] dark:text-[#c5ccd4] dark:hover:bg-[#1f2933] dark:hover:text-[#f7f5f0]"
+                title="Notifications"
+                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#e2e5ea] bg-white text-[#4b5563] transition-colors hover:bg-[#f3f4f6] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#94a3b8] dark:hover:bg-[#1e2936] dark:hover:text-[#f3f4f6] dark:focus-visible:ring-[#2dd4bf]"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                </svg>
+                <BellIcon className="h-4 w-4" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#134e4a] px-1 text-[10px] font-bold text-[#f7f5f0] dark:bg-[#2dd4bf] dark:text-[#101418]">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#0f766e] px-1 text-[10px] font-bold text-white dark:bg-[#2dd4bf] dark:text-[#042f2e]">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 ) : null}
               </Link>
               <Link
-                href={`/u/${userHandle ?? userEmail.split("@")[0]}`}
-                className="hidden sm:inline max-w-[140px] truncate text-xs font-medium text-[#134e4a] hover:underline dark:text-[#2dd4bf]"
+                href={`/u/${handle}`}
+                title={`View profile @${handle}`}
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[#e2e5ea] bg-white px-2.5 text-xs font-semibold text-[#111827] transition-colors hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#2a3441] dark:bg-[#161e27] dark:text-[#f3f4f6] dark:hover:border-[#2dd4bf] dark:hover:text-[#2dd4bf]"
               >
-                @{userHandle ?? userEmail.split("@")[0]}
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e6f4f1] text-[10px] font-bold text-[#0f766e] dark:bg-[#042f2e] dark:text-[#5eead4]">
+                  {handle.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline max-w-[100px] truncate">@{handle}</span>
               </Link>
-              <Button variant="ghost" size="sm" onClick={handleLogout}>
-                Sign out
-              </Button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                title="Sign out"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#4b5563] transition-colors hover:bg-[#eef0f3] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e] dark:text-[#94a3b8] dark:hover:bg-[#1a222d] dark:hover:text-[#f3f4f6] dark:focus-visible:ring-[#2dd4bf]"
+              >
+                <LogoutIcon className="h-4 w-4" />
+              </button>
             </div>
           ) : (
             <Link href="/auth">
               <Button variant="primary" size="sm">Sign in</Button>
             </Link>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );
