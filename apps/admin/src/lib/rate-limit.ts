@@ -4,9 +4,11 @@ import {
   buildRateLimitHeaders,
   checkEdgeAndPolicyLimit,
   getClientIp,
+  sha256Hex,
   type CfRateLimiterBinding,
   type RateLimitPolicy,
 } from "@branchink/core";
+import { consumeDbRateLimit } from "@branchink/db";
 
 function getEdgeLimiter(): CfRateLimiterBinding | null {
   try {
@@ -24,19 +26,33 @@ export async function enforceAdminRateLimit(
 ): Promise<NextResponse | null> {
   const ip = getClientIp(request);
   const edgeLimiter = policy.edgeBucket === "auth" ? getEdgeLimiter() : null;
-  const result = await checkEdgeAndPolicyLimit({ policy, subjectKey: ip, edgeLimiter });
 
-  if (!result.ok) {
+  const edgeResult = await checkEdgeAndPolicyLimit({ policy, subjectKey: ip, edgeLimiter });
+  if (!edgeResult.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please wait before trying again." },
-      {
-        status: 429,
-        headers: {
-          "Cache-Control": "no-store",
-          ...buildRateLimitHeaders(result),
-        },
-      }
+      { status: 429, headers: { "Cache-Control": "no-store", ...buildRateLimitHeaders(edgeResult) } }
     );
   }
+
+  const dbUrl = process.env.ADMIN_DATABASE_URL || process.env.DATABASE_URL;
+  try {
+    const hashedKey = (await sha256Hex(`${policy.name}:${ip}`)).slice(0, 32);
+    const dbResult = await consumeDbRateLimit({
+      key: `${policy.name}:${hashedKey}`,
+      limit: policy.limit,
+      windowMs: policy.windowMs,
+      databaseUrl: dbUrl,
+    });
+    if (dbResult && !dbResult.ok) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait before trying again." },
+        { status: 429, headers: { "Cache-Control": "no-store", ...buildRateLimitHeaders(dbResult) } }
+      );
+    }
+  } catch {
+    // Fail open on DB limiter transient errors since edge+isolate limiters already ran.
+  }
+
   return null;
 }

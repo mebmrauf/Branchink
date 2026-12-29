@@ -4,6 +4,7 @@ import * as schema from "./schema";
 
 export * from "./schema";
 export * from "./demo-store";
+export * from "./rate-limit";
 
 export function isDatabaseConfigured(url = process.env.DATABASE_URL): boolean {
   return typeof url === "string" && url.startsWith("postgres");
