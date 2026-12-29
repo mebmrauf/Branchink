@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  background-color: #101418;
+  color: #e7e5e0;
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

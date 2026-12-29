@@ -1,0 +1,406 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { parseMarkdownBlocks } from "@branchink/core/markdown";
+import type { LivingPostDTO, PatchType } from "@branchink/core";
+import { Badge, Button, Card } from "@branchink/ui";
+import { DiffView } from "./DiffView";
+
+export function PostReader({
+  post,
+  currentUserHandle,
+  isDemo,
+}: {
+  post: LivingPostDTO;
+  currentUserHandle: string | null;
+  isDemo: boolean;
+}) {
+  const router = useRouter();
+  const latestEdition = post.revisions.at(-1)!;
+  const [selectedEditionNum, setSelectedEditionNum] = useState(latestEdition.editionNumber);
+  const [showDiff, setShowDiff] = useState(false);
+  const [patchTargetBlock, setPatchTargetBlock] = useState<{ id: string; raw: string } | null>(null);
+  const [patchType, setPatchType] = useState<PatchType>("correction");
+  const [proposedExcerpt, setProposedExcerpt] = useState("");
+  const [rationale, setRationale] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const activeEdition = useMemo(
+    () => post.revisions.find((r) => r.editionNumber === selectedEditionNum) ?? latestEdition,
+    [post.revisions, selectedEditionNum, latestEdition]
+  );
+
+  const previousEdition = useMemo(() => {
+    const idx = post.revisions.findIndex((r) => r.editionNumber === activeEdition.editionNumber);
+    return idx > 0 ? post.revisions[idx - 1] ?? null : null;
+  }, [post.revisions, activeEdition]);
+
+  const blocks = useMemo(() => parseMarkdownBlocks(activeEdition.contentMd), [activeEdition.contentMd]);
+  const isAuthor = currentUserHandle === post.authorHandle;
+
+  async function handleFork() {
+    setBusy(true);
+    setFeedback(null);
+    const res = await fetch(`/api/posts/${post.slug}/fork`, { method: "POST" });
+    const data = (await res.json()) as { slug?: string; error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Unable to fork post.");
+      return;
+    }
+    if (data.slug) router.push(`/posts/${data.slug}`);
+  }
+
+  async function handlePatchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!patchTargetBlock) return;
+    setBusy(true);
+    setFeedback(null);
+    const res = await fetch(`/api/posts/${post.slug}/patches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        baseRevisionId: activeEdition.id,
+        patchType,
+        anchorBlockId: patchTargetBlock.id,
+        originalExcerpt: patchTargetBlock.raw,
+        proposedExcerpt,
+        rationale,
+      }),
+    });
+    const data = (await res.json()) as { error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Could not submit patch.");
+      return;
+    }
+    setPatchTargetBlock(null);
+    setProposedExcerpt("");
+    setRationale("");
+    setFeedback("Patch submitted. The author can now review and merge it into the next Edition.");
+    router.refresh();
+  }
+
+  async function handleReviewPatch(patchId: string, decision: "accept" | "reject") {
+    setBusy(true);
+    setFeedback(null);
+    const res = await fetch(`/api/posts/${post.slug}/patches`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patchId, decision }),
+    });
+    const data = (await res.json()) as { error?: string; editionNumber?: number };
+    setBusy(false);
+    if (!res.ok) {
+      setFeedback(data.error ?? "Review failed.");
+      return;
+    }
+    setFeedback(decision === "accept" ? `Patch merged into Edition v${data.editionNumber}.` : "Patch rejected.");
+    router.refresh();
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+      <Link
+        href="/"
+        className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#52524e] hover:text-[#14181c]"
+      >
+        ← Back to index
+      </Link>
+
+      {isDemo ? (
+        <div className="mt-3 rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-2.5 text-xs text-[#9a3412]">
+          Preview mode: sample living post. Connect <code className="font-mono">DATABASE_URL</code> in{" "}
+          <code className="font-mono">.env</code> to save new editions, patches, and forks to Neon Postgres.
+        </div>
+      ) : null}
+
+      {post.forkedFrom ? (
+        <div className="mt-3 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a]">
+          Forked from{" "}
+          <Link href={`/posts/${post.forkedFrom.slug}`} className="font-semibold underline underline-offset-2">
+            @{post.forkedFrom.authorHandle}&apos;s &ldquo;{post.forkedFrom.title}&rdquo; (v{post.forkedFrom.editionNumber})
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12 items-start">
+        {/* Main Article Column */}
+        <article className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <Badge tone="pine">Edition v{activeEdition.editionNumber} of {post.editionCount}</Badge>
+            {activeEdition.isMistakeCorrection ? <Badge tone="ochre">Correction logged</Badge> : null}
+            {activeEdition.sourcePatchId ? <Badge tone="neutral">Community patch merged</Badge> : null}
+          </div>
+
+          <h1 className="bk-serif text-[clamp(1.75rem,3.6vw,2.55rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[#14181c]">
+            {activeEdition.title}
+          </h1>
+          <p className="mt-3 text-base sm:text-[17px] leading-relaxed text-[#52524e]">
+            {activeEdition.summary}
+          </p>
+
+          <div className="mt-5 flex flex-col gap-3 border-y border-[#e4e0d8] py-3.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2 text-[#52524e]">
+              <span className="font-semibold text-[#14181c]">{post.authorName}</span>
+              <span>@{post.authorHandle}</span>
+              {post.coauthors.map((co) => (
+                <Badge key={co.handle} tone="pine">Co-author @{co.handle}</Badge>
+              ))}
+              <span className="font-mono text-[11px] text-[#73706a]" title="SHA-256 content fingerprint">
+                sha:{activeEdition.contentSha256.slice(0, 10)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {previousEdition ? (
+                <Button variant="secondary" size="sm" onClick={() => setShowDiff((v) => !v)}>
+                  {showDiff ? "Read Edition" : `Diff v${previousEdition.editionNumber} → v${activeEdition.editionNumber}`}
+                </Button>
+              ) : null}
+              <Button variant="primary" size="sm" disabled={busy} onClick={handleFork}>
+                Fork ({post.forkCount})
+              </Button>
+            </div>
+          </div>
+
+          {activeEdition.editionNumber > 1 ? (
+            <div className="mt-4 rounded-lg border border-[#e4e0d8] bg-[#efece6]/80 px-4 py-2.5 text-xs leading-relaxed text-[#52524e]">
+              <strong className="text-[#14181c]">Changelog v{activeEdition.editionNumber}:</strong> {activeEdition.changeNote}
+            </div>
+          ) : null}
+
+          {feedback ? (
+            <div className="mt-4 rounded-lg border border-[#c8dad6] bg-[#e8f0ee] px-4 py-2.5 text-xs text-[#134e4a]">
+              {feedback}
+            </div>
+          ) : null}
+
+          <div className="mt-7">
+            {showDiff && previousEdition ? (
+              <DiffView
+                beforeLabel={`v${previousEdition.editionNumber}`}
+                afterLabel={`v${activeEdition.editionNumber}`}
+                beforeText={previousEdition.contentMd}
+                afterText={activeEdition.contentMd}
+              />
+            ) : (
+              <div className="bk-prose space-y-2">
+                {blocks.map((block) => (
+                  <div
+                    key={block.id}
+                    id={block.id}
+                    className="group relative rounded-lg px-2 -mx-2 py-1 transition-colors hover:bg-[#efece6]/65"
+                  >
+                    <div dangerouslySetInnerHTML={{ __html: block.html }} />
+                    {block.type !== "heading" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPatchTargetBlock({ id: block.id, raw: block.raw });
+                          setProposedExcerpt(block.raw);
+                        }}
+                        className="-mt-1 mb-2 inline-flex min-h-[26px] items-center rounded text-[11px] font-medium text-[#73706a] underline decoration-[#d6d1c7] underline-offset-4 transition-all hover:text-[#134e4a] hover:decoration-[#134e4a] lg:absolute lg:right-2 lg:top-2 lg:m-0 lg:border lg:border-[#d6d1c7] lg:bg-white lg:px-2 lg:no-underline lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
+                      >
+                        Suggest patch
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {patchTargetBlock ? (
+            <Card className="mt-8 border-[#134e4a] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#14181c]">
+                  Propose patch on <span className="font-mono text-[#134e4a]">#{patchTargetBlock.id}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPatchTargetBlock(null)}
+                  className="text-xs font-medium text-[#73706a] hover:text-[#14181c]"
+                >
+                  Cancel
+                </button>
+              </div>
+              <form onSubmit={handlePatchSubmit} className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {(["correction", "update", "addition", "source", "counterpoint"] as PatchType[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setPatchType(type)}
+                      className={`min-h-[32px] rounded-md border px-2.5 text-xs font-medium capitalize transition-colors ${
+                        patchType === type
+                          ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0]"
+                          : "border-[#d6d1c7] bg-white text-[#52524e] hover:bg-[#efece6]"
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  value={proposedExcerpt}
+                  onChange={(e) => setProposedExcerpt(e.target.value)}
+                  rows={4}
+                  required
+                  className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-3 font-mono text-xs text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+                />
+                <input
+                  value={rationale}
+                  onChange={(e) => setRationale(e.target.value)}
+                  placeholder="Why does this improve the post?"
+                  required
+                  className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-sm text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" size="sm" disabled={busy}>
+                    Submit Patch Proposal
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          ) : null}
+
+          <section className="mt-12 border-t border-[#e4e0d8] pt-8">
+            <h2 className="bk-serif text-xl font-bold text-[#14181c]">
+              Community Patches ({post.patches.length})
+            </h2>
+            {post.patches.length === 0 ? (
+              <p className="mt-2 text-sm text-[#52524e]">
+                No patches yet. Use <strong>Suggest patch</strong> on any paragraph above to propose an improvement.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-4">
+                {post.patches.map((patch) => (
+                  <Card key={patch.id} className="p-4">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone={patch.status === "accepted" ? "pine" : patch.status === "rejected" ? "rose" : "ochre"}>
+                          {patch.status}
+                        </Badge>
+                        <Badge tone="neutral">{patch.patchType}</Badge>
+                        <span className="text-xs font-medium text-[#14181c]">@{patch.authorHandle}</span>
+                      </div>
+                      <span className="font-mono text-[11px] text-[#73706a]">#{patch.anchorBlockId}</span>
+                    </div>
+                    <p className="mb-3 text-sm text-[#52524e]">{patch.rationale}</p>
+                    <DiffView
+                      beforeLabel="Original"
+                      afterLabel="Proposed"
+                      beforeText={patch.originalExcerpt}
+                      afterText={patch.proposedExcerpt}
+                    />
+                    {patch.reviewNote ? (
+                      <p className="mt-2 text-xs text-[#73706a]">Author note: {patch.reviewNote}</p>
+                    ) : null}
+                    {isAuthor && patch.status === "open" ? (
+                      <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        <Button size="sm" variant="secondary" disabled={busy} onClick={() => handleReviewPatch(patch.id, "reject")}>
+                          Reject
+                        </Button>
+                        <Button size="sm" variant="primary" disabled={busy} onClick={() => handleReviewPatch(patch.id, "accept")}>
+                          Accept &amp; Publish Next Edition
+                        </Button>
+                      </div>
+                    ) : null}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        </article>
+
+        {/* Responsive Sidebar */}
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <Card className="p-4">
+            <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
+              Editions
+            </h3>
+            <div className="flex flex-col gap-2">
+              {[...post.revisions].reverse().map((rev) => (
+                <button
+                  key={rev.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedEditionNum(rev.editionNumber);
+                    setShowDiff(false);
+                  }}
+                  className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    rev.editionNumber === activeEdition.editionNumber
+                      ? "border-[#134e4a] bg-[#e8f0ee] text-[#14181c]"
+                      : "border-[#e4e0d8] bg-white text-[#52524e] hover:bg-[#efece6]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-semibold tabular-nums">
+                    <span>v{rev.editionNumber}</span>
+                    <span className="text-[11px] font-normal text-[#73706a]">
+                      {new Date(rev.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        timeZone: "UTC",
+                      })}
+                    </span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-[#52524e]">{rev.changeNote}</p>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
+              Writing Trail
+            </h3>
+            <p className="text-xs leading-relaxed text-[#52524e] tabular-nums">
+              Drafted across <strong className="text-[#14181c]">{post.writingTrail.sessions}</strong> sessions,{" "}
+              <strong className="text-[#14181c]">{post.writingTrail.minutes} min</strong>,{" "}
+              <strong className="text-[#14181c]">{post.writingTrail.snapshots}</strong> snapshots.
+            </p>
+          </Card>
+
+          <Card className="p-4">
+            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
+              Freshness Stamp
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {post.freshnessStack.length > 0 ? (
+                post.freshnessStack.map((item) => (
+                  <Badge key={item} tone="pine">{item}</Badge>
+                ))
+              ) : (
+                <span className="text-xs text-[#73706a]">No stack tags yet.</span>
+              )}
+            </div>
+          </Card>
+
+          {post.forks.length > 0 ? (
+            <Card className="p-4">
+              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73706a]">
+                Forks ({post.forks.length})
+              </h3>
+              <ul className="space-y-2 text-xs">
+                {post.forks.map((fork) => (
+                  <li key={fork.slug}>
+                    <Link href={`/posts/${fork.slug}`} className="font-medium text-[#134e4a] hover:underline">
+                      {fork.title}
+                    </Link>
+                    <div className="mt-0.5 font-mono text-[11px] text-[#73706a] tabular-nums">
+                      @{fork.authorHandle} · v{fork.editionCount}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}

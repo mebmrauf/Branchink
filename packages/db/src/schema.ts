@@ -1,0 +1,261 @@
+import {
+  pgTable,
+  pgEnum,
+  text,
+  integer,
+  boolean,
+  timestamp,
+  jsonb,
+  primaryKey,
+  uniqueIndex,
+  index,
+} from "drizzle-orm/pg-core";
+
+export const userRoleEnum = pgEnum("user_role", ["reader", "author", "moderator", "admin"]);
+export const userStatusEnum = pgEnum("user_status", ["active", "suspended", "banned"]);
+export const trustTierEnum = pgEnum("trust_tier", ["new", "member", "trusted"]);
+export const postStatusEnum = pgEnum("post_status", ["draft", "published", "archived", "removed"]);
+export const patchTypeEnum = pgEnum("patch_type", ["correction", "update", "addition", "source", "counterpoint"]);
+export const patchStatusEnum = pgEnum("patch_status", ["open", "accepted", "rejected", "superseded", "withdrawn"]);
+export const replyTypeEnum = pgEnum("reply_type", ["question", "experience", "counterpoint", "general"]);
+export const reportStatusEnum = pgEnum("report_status", ["open", "reviewing", "actioned", "dismissed"]);
+
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    handle: text("handle").notNull(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    passwordHash: text("password_hash"),
+    bio: text("bio").notNull().default(""),
+    imageKey: text("image_key"),
+    role: userRoleEnum("role").notNull().default("author"),
+    status: userStatusEnum("status").notNull().default("active"),
+    trustTier: trustTierEnum("trust_tier").notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("users_handle_uidx").on(table.handle),
+    uniqueIndex("users_email_uidx").on(table.email),
+  ]
+);
+
+export const emailVerificationTokens = pgTable(
+  "email_verification_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("email_tokens_hash_uidx").on(table.tokenHash)]
+);
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: text("id").primaryKey(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    status: postStatusEnum("status").notNull().default("published"),
+    currentRevisionId: text("current_revision_id"),
+    editionCount: integer("edition_count").notNull().default(1),
+    forkedFromPostId: text("forked_from_post_id"),
+    forkedFromRevisionId: text("forked_from_revision_id"),
+    rootPostId: text("root_post_id").notNull(),
+    freshnessStack: jsonb("freshness_stack").$type<string[]>().notNull().default([]),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }).notNull().defaultNow(),
+    outdatedCount: integer("outdated_count").notNull().default(0),
+    writingSessions: integer("writing_sessions").notNull().default(1),
+    writingMinutes: integer("writing_minutes").notNull().default(1),
+    snapshotCount: integer("snapshot_count").notNull().default(1),
+    likeCount: integer("like_count").notNull().default(0),
+    forkCount: integer("fork_count").notNull().default(0),
+    patchCount: integer("patch_count").notNull().default(0),
+    commentCount: integer("comment_count").notNull().default(0),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("posts_slug_uidx").on(table.slug),
+    index("posts_feed_idx").on(table.publishedAt, table.id),
+    index("posts_root_lineage_idx").on(table.rootPostId, table.createdAt),
+    index("posts_author_idx").on(table.authorId, table.publishedAt),
+  ]
+);
+
+/**
+ * Immutable Editions table. Published revisions are NEVER overwritten in place.
+ */
+export const postRevisions = pgTable(
+  "post_revisions",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    editionNumber: integer("edition_number").notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    sourcePatchId: text("source_patch_id"),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    contentMd: text("content_md").notNull(),
+    renderedHtml: text("rendered_html").notNull(),
+    contentSha256: text("content_sha256").notNull(),
+    changeNote: text("change_note").notNull().default("Initial edition"),
+    isMistakeCorrection: boolean("is_mistake_correction").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("revisions_post_edition_uidx").on(table.postId, table.editionNumber),
+    index("revisions_post_created_idx").on(table.postId, table.createdAt),
+  ]
+);
+
+/**
+ * Community Patches (lightweight PRs for human writing).
+ */
+export const patches = pgTable(
+  "patches",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    baseRevisionId: text("base_revision_id")
+      .notNull()
+      .references(() => postRevisions.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    patchType: patchTypeEnum("patch_type").notNull(),
+    anchorBlockId: text("anchor_block_id").notNull(),
+    originalExcerpt: text("original_excerpt").notNull(),
+    proposedExcerpt: text("proposed_excerpt").notNull(),
+    rationale: text("rationale").notNull(),
+    status: patchStatusEnum("status").notNull().default("open"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note").notNull().default(""),
+    resultingRevisionId: text("resulting_revision_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("patches_post_status_idx").on(table.postId, table.status, table.createdAt)]
+);
+
+export const postCoauthors = pgTable(
+  "post_coauthors",
+  {
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    patchId: text("patch_id").notNull(),
+    creditedAt: timestamp("credited_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.userId] })]
+);
+
+export const tags = pgTable("tags", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+});
+
+export const postTags = pgTable(
+  "post_tags",
+  {
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.tagId] })]
+);
+
+export const comments = pgTable(
+  "comments",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    parentCommentId: text("parent_comment_id"),
+    depth: integer("depth").notNull().default(0),
+    replyType: replyTypeEnum("reply_type").notNull().default("general"),
+    bodyMd: text("body_md").notNull(),
+    status: text("status").notNull().default("visible"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("comments_post_created_idx").on(table.postId, table.createdAt)]
+);
+
+export const reactions = pgTable(
+  "reactions",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.postId] })]
+);
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: text("id").primaryKey(),
+    reporterId: text("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    reason: text("reason").notNull(),
+    details: text("details").notNull().default(""),
+    status: reportStatusEnum("status").notNull().default("open"),
+    assignedTo: text("assigned_to"),
+    resolutionNote: text("resolution_note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [index("reports_status_created_idx").on(table.status, table.createdAt)]
+);
+
+/**
+ * Append-only immutable audit log for security and admin moderation events.
+ */
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    surface: text("surface").notNull(),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    reason: text("reason").notNull().default(""),
+    ipHash: text("ip_hash").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("audit_logs_created_idx").on(table.createdAt)]
+);

@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import {
+  createPostSchema,
+  randomTokenHex,
+  renderSafeMarkdownHtml,
+  sha256Hex,
+  slugifyTitle,
+} from "@branchink/core";
+import { getDb, isDatabaseConfigured, postRevisions, posts, postTags, tags } from "@branchink/db";
+import { listLivingPosts } from "@/lib/posts";
+import { getCurrentWebSession } from "@/lib/session";
+
+export async function GET() {
+  const data = await listLivingPosts();
+  return NextResponse.json(data);
+}
+
+export async function POST(request: NextRequest) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Preview mode: add DATABASE_URL to .env and run `npm run db:push` to publish real posts." },
+      { status: 503 }
+    );
+  }
+
+  const session = await getCurrentWebSession();
+  if (!session) {
+    return NextResponse.json({ error: "Sign in to publish a living post." }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const parsed = createPostSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid post payload." },
+      { status: 400 }
+    );
+  }
+
+  const db = getDb();
+  const postId = crypto.randomUUID();
+  const revisionId = crypto.randomUUID();
+  const slug = `${slugifyTitle(parsed.data.title)}-${randomTokenHex(3)}`;
+  const renderedHtml = renderSafeMarkdownHtml(parsed.data.contentMd);
+  const contentSha256 = (await sha256Hex(parsed.data.contentMd)).slice(0, 16);
+
+  await db.insert(posts).values({
+    id: postId,
+    authorId: session.sub,
+    slug,
+    status: "published",
+    currentRevisionId: revisionId,
+    editionCount: 1,
+    rootPostId: postId,
+    freshnessStack: parsed.data.freshnessStack,
+    writingSessions: parsed.data.writingSessions,
+    writingMinutes: parsed.data.writingMinutes,
+    snapshotCount: parsed.data.snapshotCount,
+  });
+
+  await db.insert(postRevisions).values({
+    id: revisionId,
+    postId,
+    editionNumber: 1,
+    authorId: session.sub,
+    title: parsed.data.title,
+    summary: parsed.data.summary,
+    contentMd: parsed.data.contentMd,
+    renderedHtml,
+    contentSha256,
+    changeNote: "Initial edition",
+    isMistakeCorrection: false,
+  });
+
+  for (const rawTag of parsed.data.tags) {
+    const [existingTag] = await db.select().from(tags).where(eq(tags.name, rawTag)).limit(1);
+    const tagId = existingTag?.id ?? crypto.randomUUID();
+    if (!existingTag) {
+      await db.insert(tags).values({ id: tagId, name: rawTag }).onConflictDoNothing();
+    }
+    await db.insert(postTags).values({ postId, tagId }).onConflictDoNothing();
+  }
+
+  return NextResponse.json({ ok: true, id: postId, slug }, { status: 201 });
+}

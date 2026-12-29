@@ -1,0 +1,70 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { randomTokenHex, renderSafeMarkdownHtml, sha256Hex, slugifyTitle } from "@branchink/core";
+import { getDb, isDatabaseConfigured, postRevisions, posts } from "@branchink/db";
+import { getCurrentWebSession } from "@/lib/session";
+
+export async function POST(
+  _request: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Preview mode: configure DATABASE_URL to fork posts." }, { status: 503 });
+  }
+
+  const session = await getCurrentWebSession();
+  if (!session) return NextResponse.json({ error: "Sign in to fork this post." }, { status: 401 });
+
+  const { slug } = await context.params;
+  const db = getDb();
+  const [source] = await db.select().from(posts).where(eq(posts.slug, slug)).limit(1);
+  if (!source || !source.currentRevisionId) {
+    return NextResponse.json({ error: "Source post not found." }, { status: 404 });
+  }
+
+  const [sourceRev] = await db
+    .select()
+    .from(postRevisions)
+    .where(eq(postRevisions.id, source.currentRevisionId))
+    .limit(1);
+  if (!sourceRev) return NextResponse.json({ error: "Source revision not found." }, { status: 404 });
+
+  const forkId = crypto.randomUUID();
+  const revId = crypto.randomUUID();
+  const forkSlug = `${slugifyTitle(sourceRev.title)}-fork-${randomTokenHex(3)}`;
+  const contentSha256 = (await sha256Hex(sourceRev.contentMd)).slice(0, 16);
+
+  await db.insert(posts).values({
+    id: forkId,
+    authorId: session.sub,
+    slug: forkSlug,
+    status: "published",
+    currentRevisionId: revId,
+    editionCount: 1,
+    forkedFromPostId: source.id,
+    forkedFromRevisionId: sourceRev.id,
+    rootPostId: source.rootPostId,
+    freshnessStack: source.freshnessStack,
+  });
+
+  await db.insert(postRevisions).values({
+    id: revId,
+    postId: forkId,
+    editionNumber: 1,
+    authorId: session.sub,
+    title: `${sourceRev.title} (Fork)`,
+    summary: sourceRev.summary,
+    contentMd: sourceRev.contentMd,
+    renderedHtml: renderSafeMarkdownHtml(sourceRev.contentMd),
+    contentSha256,
+    changeNote: `Forked from edition v${sourceRev.editionNumber}`,
+    isMistakeCorrection: false,
+  });
+
+  await db
+    .update(posts)
+    .set({ forkCount: source.forkCount + 1, updatedAt: new Date() })
+    .where(eq(posts.id, source.id));
+
+  return NextResponse.json({ ok: true, slug: forkSlug }, { status: 201 });
+}

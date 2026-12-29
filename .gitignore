@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnp.*
+
+# Builds
+.next/
+.open-next/
+out/
+dist/
+*.tsbuildinfo
+
+# Environment & Secrets (NEVER commit these)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

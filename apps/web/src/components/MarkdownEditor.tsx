@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { renderSafeMarkdownHtml } from "@branchink/core/markdown";
+import { Badge, Button, Card } from "@branchink/ui";
+
+export function MarkdownEditor() {
+  const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [tags, setTags] = useState("nextjs, postgres, cloudflare");
+  const [freshness, setFreshness] = useState("Next.js 16, Neon Postgres");
+  const [contentMd, setContentMd] = useState(
+    `# Start with the honest problem\n\nExplain what broke, what you tried first, and what finally clicked.\n\n## Key Takeaway\n\n- Keep tutorials versioned.\n- Welcome community patches instead of burying fixes in comments.`
+  );
+  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [snapshots, setSnapshots] = useState(1);
+  const [minutes, setMinutes] = useState(1);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const startedAt = useRef(Date.now());
+  const lastContentLen = useRef(contentMd.length);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const elapsed = Math.max(1, Math.round((Date.now() - startedAt.current) / 60_000));
+      setMinutes(elapsed);
+      if (Math.abs(contentMd.length - lastContentLen.current) >= 40) {
+        lastContentLen.current = contentMd.length;
+        setSnapshots((n) => n + 1);
+      }
+    }, 10_000);
+    return () => clearInterval(interval);
+  }, [contentMd.length]);
+
+  const previewHtml = useMemo(() => renderSafeMarkdownHtml(contentMd), [contentMd]);
+
+  async function handlePublish(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+
+    const res = await fetch("/api/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        summary,
+        contentMd,
+        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        freshnessStack: freshness.split(",").map((t) => t.trim()).filter(Boolean),
+        writingSessions: 1,
+        writingMinutes: minutes,
+        snapshotCount: snapshots,
+      }),
+    });
+    const data = (await res.json()) as { slug?: string; error?: string };
+    setBusy(false);
+
+    if (!res.ok) {
+      setMessage(data.error ?? "Failed to publish post.");
+      return;
+    }
+    if (data.slug) router.push(`/posts/${data.slug}`);
+  }
+
+  return (
+    <form onSubmit={handlePublish} className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="pine">Edition v1</Badge>
+          <span className="font-mono text-xs text-[#73706a] tabular-nums">
+            Trail: <strong className="text-[#14181c]">{snapshots}</strong> snapshots,{" "}
+            <strong className="text-[#14181c]">{minutes}m</strong>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-[#e4e0d8] bg-[#efece6] p-0.5 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setTab("write")}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "write" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+            >
+              Write
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("preview")}
+              className={`rounded-md px-3 py-1 text-xs font-medium ${tab === "preview" ? "bg-white text-[#14181c] shadow-sm" : "text-[#52524e]"}`}
+            >
+              Preview
+            </button>
+          </div>
+          <Button type="submit" size="sm" disabled={busy}>
+            {busy ? "Publishing..." : "Publish Edition v1"}
+          </Button>
+        </div>
+      </div>
+
+      {message ? (
+        <div className="rounded-lg border border-[#efd6b0] bg-[#fdf4e7] px-4 py-3 text-xs text-[#9a3412]">
+          {message}
+        </div>
+      ) : null}
+
+      <Card className="space-y-4 p-4 sm:p-6">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title of your living post"
+          required
+          className="bk-serif w-full text-2xl sm:text-3xl font-bold tracking-tight text-[#14181c] placeholder:text-[#a8a29e] focus:outline-none"
+        />
+        <input
+          value={summary}
+          onChange={(e) => setSummary(e.target.value)}
+          placeholder="One-sentence summary shown in the index and diff header"
+          required
+          className="w-full border-b border-[#e4e0d8] pb-3 text-sm text-[#52524e] placeholder:text-[#a8a29e] focus:border-[#134e4a] focus:outline-none"
+        />
+
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="font-medium text-[#52524e]">Tags (comma-separated)</span>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-medium text-[#52524e]">Freshness Stamp (stack tested on)</span>
+            <input
+              value={freshness}
+              onChange={(e) => setFreshness(e.target.value)}
+              className="w-full rounded-lg border border-[#d6d1c7] px-3 py-2 text-[#14181c] focus:border-[#134e4a] focus:outline-none"
+            />
+          </label>
+        </div>
+
+        {/* Side-by-side on desktop, tabbed on mobile/tablet */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className={tab === "write" ? "block" : "hidden lg:block"}>
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+              Markdown Source
+            </div>
+            <textarea
+              value={contentMd}
+              onChange={(e) => setContentMd(e.target.value)}
+              rows={16}
+              required
+              className="w-full rounded-lg border border-[#d6d1c7] bg-[#f7f5f0] p-4 font-mono text-xs sm:text-sm leading-relaxed text-[#14181c] focus:border-[#134e4a] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className={tab === "preview" ? "block" : "hidden lg:block"}>
+            <div className="mb-1.5 hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a] lg:block">
+              Escaped Safe Preview
+            </div>
+            <div
+              className="bk-prose min-h-[340px] max-h-[440px] overflow-y-auto rounded-lg border border-[#e4e0d8] bg-white p-4 sm:p-5"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
+          </div>
+        </div>
+      </Card>
+    </form>
+  );
+}
