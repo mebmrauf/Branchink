@@ -97,6 +97,26 @@ export function AdminSecurityPanel() {
     setVerifyCode("");
   }
 
+  function downloadRecoveryCodes(codes: string[]) {
+    const content = [
+      "BranchInk Admin One-Time Recovery Codes",
+      `Generated: ${new Date().toISOString().slice(0, 19).replace("T", " ")} UTC`,
+      "Each code can be used once if you lose access to your authenticator app.",
+      "",
+      ...codes,
+      "",
+    ].join("\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "branchink-admin-recovery-codes.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   async function enableTwoFactor(e: React.FormEvent) {
     e.preventDefault();
     setTfaBusy(true);
@@ -345,9 +365,18 @@ export function AdminSecurityPanel() {
 
         {recoveryCodes ? (
           <div className="mt-4 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4 dark:border-[#92400e] dark:bg-[#451a03]/30">
-            <p className="text-xs font-semibold text-[#92400e] dark:text-[#fcd34d]">
-              Save these one-time recovery codes in a safe place:
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-[#92400e] dark:text-[#fcd34d]">
+                Save these one-time recovery codes in a safe place:
+              </p>
+              <button
+                type="button"
+                onClick={() => downloadRecoveryCodes(recoveryCodes)}
+                className="min-h-[34px] cursor-pointer rounded-xl border border-[#fcd34d] bg-white px-3 text-xs font-semibold text-[#92400e] transition-colors hover:bg-[#fef3c7] dark:border-[#92400e] dark:bg-[#0b0f14] dark:text-[#fcd34d] dark:hover:bg-[#451a03]"
+              >
+                Download .txt
+              </button>
+            </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {recoveryCodes.map((code) => (
                 <code
