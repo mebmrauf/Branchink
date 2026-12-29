@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Button } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
-import { searchLivingPosts } from "@/lib/posts";
+import { searchLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,10 @@ export default async function SearchPage({
   searchParams: Promise<{ q?: string; tag?: string }>;
 }) {
   const { q = "", tag = "" } = await searchParams;
-  const { posts, mode } = await searchLivingPosts(q, tag);
+  const [{ posts, mode }, allTags] = await Promise.all([
+    searchLivingPosts(q, tag),
+    listTopTags(24),
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-6">
@@ -35,6 +38,30 @@ export default async function SearchPage({
         {tag ? <input type="hidden" name="tag" value={tag} /> : null}
         <Button type="submit" size="md">Search</Button>
       </form>
+
+      {allTags.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {allTags.map((item) => {
+            const active = item.name.toLowerCase() === tag.toLowerCase();
+            return (
+              <Link
+                key={item.name}
+                href={active ? "/search" : `/search?tag=${encodeURIComponent(item.name)}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-[#134e4a] bg-[#134e4a] text-[#f7f5f0]"
+                    : "border-[#e4e0d8] bg-white text-[#52524e] hover:border-[#134e4a] hover:text-[#134e4a]"
+                }`}
+              >
+                <span>#{item.name}</span>
+                <span className={`font-mono text-[10px] tabular-nums ${active ? "text-[#c8dad6]" : "text-[#73706a]"}`}>
+                  {item.count}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
 
       {tag ? (
         <div className="flex items-center gap-2 text-xs text-[#52524e]">

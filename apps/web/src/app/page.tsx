@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { Badge, Button, Card } from "@branchink/ui";
 import { PostCard } from "@/components/PostCard";
-import { listLivingPosts } from "@/lib/posts";
+import { listLivingPosts, listTopTags } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
-const FEATURED_TAGS = ["postgres", "cloudflare", "security", "benchmarks", "nextjs"];
+const HOME_TOPICS_CAP = 8;
+const HOME_POSTS_CAP = 20;
 
 export default async function HomePage() {
-  const { posts, mode } = await listLivingPosts();
+  const [{ posts: allPosts, mode }, topTags] = await Promise.all([
+    listLivingPosts(),
+    listTopTags(HOME_TOPICS_CAP),
+  ]);
+  const posts = allPosts.slice(0, HOME_POSTS_CAP);
+  const hasMorePosts = allPosts.length > HOME_POSTS_CAP;
 
-  const totalEditions = posts.reduce((acc, p) => acc + p.editionCount, 0);
-  const totalPatches = posts.reduce((acc, p) => acc + p.patchCount, 0);
-  const totalForks = posts.reduce((acc, p) => acc + p.forkCount, 0);
+  const totalEditions = allPosts.reduce((acc, p) => acc + p.editionCount, 0);
+  const totalPatches = allPosts.reduce((acc, p) => acc + p.patchCount, 0);
+  const totalForks = allPosts.reduce((acc, p) => acc + p.forkCount, 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -99,10 +105,10 @@ export default async function HomePage() {
         </Card>
       </section>
 
-      {/* Topic discovery bar */}
+      {/* Bounded topic discovery bar (hard-capped at top 8 tags) */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#73706a]">
-          Topics
+          Top topics
         </span>
         <Link
           href="/"
@@ -110,15 +116,22 @@ export default async function HomePage() {
         >
           All
         </Link>
-        {FEATURED_TAGS.map((tag) => (
+        {topTags.map((tag) => (
           <Link
-            key={tag}
-            href={`/search?tag=${encodeURIComponent(tag)}`}
-            className="rounded-full border border-[#e4e0d8] bg-white px-3 py-1 text-xs font-medium text-[#52524e] transition-colors hover:border-[#134e4a] hover:text-[#134e4a]"
+            key={tag.name}
+            href={`/search?tag=${encodeURIComponent(tag.name)}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e0d8] bg-white px-3 py-1 text-xs font-medium text-[#52524e] transition-colors hover:border-[#134e4a] hover:text-[#134e4a]"
           >
-            #{tag}
+            <span>#{tag.name}</span>
+            <span className="font-mono text-[10px] text-[#73706a] tabular-nums">{tag.count}</span>
           </Link>
         ))}
+        <Link
+          href="/search"
+          className="px-2 py-1 text-xs font-medium text-[#134e4a] hover:underline"
+        >
+          All topics →
+        </Link>
       </div>
 
       {mode === "demo" ? (
@@ -161,6 +174,13 @@ export default async function HomePage() {
               {posts.map((post) => (
                 <PostCard key={post.id} post={post} />
               ))}
+              {hasMorePosts ? (
+                <div className="mt-6 text-center">
+                  <Link href="/search">
+                    <Button variant="secondary" size="sm">Browse all living posts →</Button>
+                  </Link>
+                </div>
+              ) : null}
             </div>
           )}
         </section>

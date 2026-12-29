@@ -37,7 +37,7 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
         </p>
       </Link>
 
-      <div className="mt-3.5 flex flex-wrap gap-1.5">
+      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
         {post.tags.slice(0, 3).map((tag) => (
           <Link
             key={tag}
@@ -47,6 +47,11 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
             #{tag}
           </Link>
         ))}
+        {post.tags.length > 3 ? (
+          <span className="text-[11px] font-medium text-[#73706a] tabular-nums">
+            +{post.tags.length - 3}
+          </span>
+        ) : null}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-[#73706a]">
@@ -66,8 +71,8 @@ export function PostCard({ post }: { post: LivingPostDTO }) {
           <span title="Writing Trail">
             {post.writingTrail.sessions} sess / {post.writingTrail.minutes}m
           </span>
-          <span>{post.patchCount} patches</span>
-          <span>{post.forkCount} forks</span>
+          <span>{post.patchCount} {post.patchCount === 1 ? "patch" : "patches"}</span>
+          <span>{post.forkCount} {post.forkCount === 1 ? "fork" : "forks"}</span>
         </div>
       </div>
     </article>

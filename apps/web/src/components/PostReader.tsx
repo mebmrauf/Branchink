@@ -30,6 +30,7 @@ export function PostReader({
   const [busy, setBusy] = useState(false);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [liked, setLiked] = useState(Boolean(post.viewerHasLiked));
+  const [showAllEditions, setShowAllEditions] = useState(false);
   const [editingEdition, setEditingEdition] = useState(false);
   const [edTitle, setEdTitle] = useState(latestEdition.title);
   const [edSummary, setEdSummary] = useState(latestEdition.summary);
@@ -483,7 +484,9 @@ export function PostReader({
               Editions
             </h3>
             <div className="flex flex-col gap-2">
-              {[...post.revisions].reverse().map((rev) => (
+              {([...post.revisions].reverse())
+                .slice(0, showAllEditions ? undefined : 6)
+                .map((rev) => (
                 <button
                   key={rev.id}
                   type="button"
@@ -510,6 +513,15 @@ export function PostReader({
                   <p className="mt-1 line-clamp-2 text-[11px] text-[#52524e]">{rev.changeNote}</p>
                 </button>
               ))}
+              {post.revisions.length > 6 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEditions((v) => !v)}
+                  className="pt-1 text-center text-[11px] font-medium text-[#134e4a] hover:underline"
+                >
+                  {showAllEditions ? "Show recent 6 editions" : `Show all ${post.revisions.length} editions`}
+                </button>
+              ) : null}
             </div>
           </Card>
 
