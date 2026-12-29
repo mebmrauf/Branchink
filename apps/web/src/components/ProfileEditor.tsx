@@ -359,7 +359,7 @@ export function ProfileEditor({
                   value={handle}
                   onChange={(e) => setHandle(e.target.value.toLowerCase())}
                   required
-                  pattern="^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+                  pattern="^[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?$"
                   className={`${inputClass} pl-8`}
                 />
               </div>

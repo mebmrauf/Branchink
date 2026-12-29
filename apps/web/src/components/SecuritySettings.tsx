@@ -53,7 +53,8 @@ export function SecuritySettings() {
   // Two-factor auth state
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [recoveryRemaining, setRecoveryRemaining] = useState(0);
-  const [setupData, setSetupData] = useState<{ secret: string; qrSvg: string } | null>(null);
+  const [setupData, setSetupData] = useState<{ secret: string; otpauthUri: string; qrSvg: string } | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
   const [verifyCode, setVerifyCode] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [disableOpen, setDisableOpen] = useState(false);
@@ -62,6 +63,7 @@ export function SecuritySettings() {
   const [tfaBusy, setTfaBusy] = useState(false);
 
   // Passkeys state
+  const [platformAvailable, setPlatformAvailable] = useState(false);
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
   const [passkeyName, setPasskeyName] = useState("");
   const [addingPasskey, setAddingPasskey] = useState(false);
@@ -99,6 +101,15 @@ export function SecuritySettings() {
 
   useEffect(() => {
     void loadAll();
+    if (
+      typeof window !== "undefined" &&
+      typeof window.PublicKeyCredential !== "undefined" &&
+      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function"
+    ) {
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then((ok) => setPlatformAvailable(Boolean(ok)))
+        .catch(() => setPlatformAvailable(false));
+    }
   }, [loadAll]);
 
   async function revokeDevice(id: string) {
@@ -145,14 +156,24 @@ export function SecuritySettings() {
     setTfaMsg(null);
     setRecoveryCodes(null);
     const res = await fetch("/api/account/2fa/setup", { method: "POST" });
-    const data = (await res.json()) as { error?: string; secret?: string; qrSvg?: string };
+    const data = (await res.json()) as { error?: string; secret?: string; otpauthUri?: string; qrSvg?: string };
     setTfaBusy(false);
-    if (!res.ok || !data.secret || !data.qrSvg) {
+    if (!res.ok || !data.secret || !data.qrSvg || !data.otpauthUri) {
       setTfaMsg({ kind: "error", text: data.error ?? "Could not start 2FA setup." });
       return;
     }
-    setSetupData({ secret: data.secret, qrSvg: data.qrSvg });
+    setSetupData({ secret: data.secret, otpauthUri: data.otpauthUri, qrSvg: data.qrSvg });
     setVerifyCode("");
+  }
+
+  async function copySetupKey(secret: string) {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopiedSecret(true);
+      setTimeout(() => setCopiedSecret(false), 1800);
+    } catch {
+      // Ignore clipboard failures.
+    }
   }
 
   async function enableTwoFactor(e: React.FormEvent) {
@@ -201,19 +222,24 @@ export function SecuritySettings() {
     setTfaMsg({ kind: "ok", text: "Two-factor authentication disabled." });
   }
 
-  async function handleAddPasskey(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleAddPasskey(attachment?: "platform" | "cross-platform") {
     setPkBusy(true);
     setPkMsg(null);
     try {
-      const optRes = await fetch("/api/account/passkeys/register/options", { method: "POST" });
+      const optRes = await fetch("/api/account/passkeys/register/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(attachment ? { attachment } : {}),
+      });
       const optData = (await optRes.json()) as PublicKeyCredentialCreationOptionsJSON & { error?: string };
       if (!optRes.ok) {
         throw new Error(optData.error ?? "Could not start passkey registration.");
       }
 
       const attestation = await startRegistration({ optionsJSON: optData });
-      const label = passkeyName.trim() || "Passkey";
+      const label =
+        passkeyName.trim() ||
+        (attachment === "platform" ? "This device" : "Passkey");
 
       const verRes = await fetch("/api/account/passkeys/register/verify", {
         method: "POST",
@@ -392,13 +418,24 @@ export function SecuritySettings() {
                 className="h-40 w-40 shrink-0 overflow-hidden rounded-xl border border-[#e5e7eb] bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
                 dangerouslySetInnerHTML={{ __html: setupData.qrSvg }}
               />
-              <div className="space-y-2 text-xs">
+              <div className="space-y-2.5 text-xs">
                 <p className="font-semibold text-[#111827] dark:text-[#f3f4f6]">
-                  1. Scan this QR code in your authenticator app
+                  1. Add to your authenticator app
                 </p>
                 <p className="text-[#6b7280] dark:text-[#94a3b8]">
-                  Or enter this setup key manually:
+                  On this device, tap below to open your authenticator app directly, or scan the QR code from another device.
                 </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={setupData.otpauthUri}
+                    className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[#0f766e] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#0d9488] dark:bg-[#14b8a6] dark:text-[#042f2e] dark:hover:bg-[#2dd4bf]"
+                  >
+                    Open in Authenticator app ↗
+                  </a>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => void copySetupKey(setupData.secret)}>
+                    {copiedSecret ? "Copied key" : "Copy setup key"}
+                  </Button>
+                </div>
                 <code className="block break-all rounded-lg border border-[#e2e5ea] bg-white px-3 py-2 font-mono text-[11px] font-semibold tracking-wider text-[#111827] dark:border-[#2a3441] dark:bg-[#121820] dark:text-[#f3f4f6]">
                   {setupData.secret}
                 </code>
@@ -511,13 +548,10 @@ export function SecuritySettings() {
         ) : null}
 
         {addingPasskey ? (
-          <form
-            onSubmit={(e) => void handleAddPasskey(e)}
-            className="mt-4 flex flex-col gap-3 rounded-xl border border-[#e5e7eb] bg-[#f8f9f7] p-4 sm:flex-row sm:items-end dark:border-[#222c38] dark:bg-[#0b0f14]"
-          >
-            <label className="flex flex-1 flex-col gap-2 text-xs">
+          <div className="mt-4 space-y-3 rounded-xl border border-[#e5e7eb] bg-[#f8f9f7] p-4 dark:border-[#222c38] dark:bg-[#0b0f14]">
+            <label className="flex flex-col gap-2 text-xs sm:max-w-sm">
               <span className="font-semibold text-[#374151] dark:text-[#cbd5e1]">
-                Passkey label
+                Passkey label (optional)
               </span>
               <input
                 value={passkeyName}
@@ -527,15 +561,30 @@ export function SecuritySettings() {
                 className={inputClass}
               />
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {platformAvailable ? (
+                <Button type="button" size="sm" disabled={pkBusy} onClick={() => void handleAddPasskey("platform")}>
+                  {pkBusy ? "Waiting for device..." : "Add to this device authenticator"}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant={platformAvailable ? "secondary" : "primary"}
+                size="sm"
+                disabled={pkBusy}
+                onClick={() => void handleAddPasskey(platformAvailable ? "cross-platform" : undefined)}
+              >
+                {pkBusy
+                  ? "Waiting..."
+                  : platformAvailable
+                  ? "Use security key or another device"
+                  : "Create passkey"}
+              </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setAddingPasskey(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={pkBusy}>
-                {pkBusy ? "Waiting for device..." : "Create passkey"}
-              </Button>
             </div>
-          </form>
+          </div>
         ) : null}
 
         {passkeys.length === 0 ? (

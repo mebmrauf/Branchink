@@ -68,8 +68,13 @@ export async function createWebSessionCookie(
         ipHash,
         expiresAt,
       });
-    } catch {
-      // Fall back gracefully if session table write fails transiently.
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: "user_sessions insert failed",
+          error: err instanceof Error ? err.message : "unknown",
+        })
+      );
     }
   }
 

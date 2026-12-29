@@ -115,12 +115,15 @@ export async function POST(request: NextRequest) {
     },
     { headers: NO_STORE }
   );
-  const refreshed = await createWebSessionCookie({
-    id: user.id,
-    email: user.email,
-    handle: user.handle,
-    role: user.role,
-  });
+  const refreshed = await createWebSessionCookie(
+    {
+      id: user.id,
+      email: user.email,
+      handle: user.handle,
+      role: user.role,
+    },
+    request
+  );
   response.cookies.set(refreshed.name, refreshed.value, refreshed.options);
   return response;
 }

@@ -22,6 +22,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
+  let attachment: "platform" | "cross-platform" | undefined;
+  try {
+    const body = (await request.json()) as { attachment?: string };
+    if (body?.attachment === "platform" || body?.attachment === "cross-platform") {
+      attachment = body.attachment;
+    }
+  } catch {
+    // Empty body is valid.
+  }
+
   const db = getDb();
   const existing = await db
     .select({ id: userPasskeys.id, transports: userPasskeys.transports })
@@ -44,6 +54,7 @@ export async function POST(request: NextRequest) {
         : undefined,
     })),
     authenticatorSelection: {
+      ...(attachment ? { authenticatorAttachment: attachment } : {}),
       residentKey: "preferred",
       userVerification: "preferred",
     },

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, ilike, inArray, or } from "drizzle-orm";
-import { getAppLimits } from "@branchink/core";
+import { getAppLimits, RATE_LIMIT_POLICIES } from "@branchink/core";
 import { auditLogs, getDb, isDatabaseConfigured, posts, users } from "@branchink/db";
 import { getCurrentAdminSession } from "@/lib/admin-auth";
+import { enforceAdminRateLimit } from "@/lib/rate-limit";
 
 type AuditFilter = "all" | "post" | "user" | "report" | "maintenance" | "auth";
 const VALID = new Set<AuditFilter>(["all", "post", "user", "report", "maintenance", "auth"]);
@@ -12,6 +13,8 @@ export async function GET(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Admin authentication required." }, { status: 401 });
   }
+  const limited = await enforceAdminRateLimit(request, RATE_LIMIT_POLICIES.adminRead);
+  if (limited) return limited;
 
   const raw = request.nextUrl.searchParams.get("filter") ?? "all";
   const filter: AuditFilter = VALID.has(raw as AuditFilter) ? (raw as AuditFilter) : "all";

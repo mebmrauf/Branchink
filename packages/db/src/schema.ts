@@ -480,3 +480,34 @@ export const pushSubscriptions = pgTable(
     index("push_subscriptions_user_idx").on(table.userId),
   ]
 );
+
+/**
+ * Isolated TOTP 2FA state for the separate admin console (never linked to public users).
+ */
+export const adminSecurity = pgTable("admin_security", {
+  email: text("email").primaryKey(),
+  totpEnabled: boolean("totp_enabled").notNull().default(false),
+  totpSecretEnc: text("totp_secret_enc"),
+  totpRecoveryHashes: jsonb("totp_recovery_hashes").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Isolated WebAuthn / Passkey credentials for the admin console.
+ */
+export const adminPasskeys = pgTable(
+  "admin_passkeys",
+  {
+    id: text("id").primaryKey(),
+    adminEmail: text("admin_email").notNull(),
+    name: text("name").notNull(),
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    deviceType: text("device_type"),
+    backedUp: boolean("backed_up").notNull().default(false),
+    transports: jsonb("transports").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [index("admin_passkeys_email_idx").on(table.adminEmail, table.createdAt)]
+);

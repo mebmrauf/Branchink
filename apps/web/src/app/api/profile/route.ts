@@ -238,12 +238,15 @@ export async function PATCH(request: NextRequest) {
   });
 
   if (nextHandle !== existingUser.handle) {
-    const refreshed = await createWebSessionCookie({
-      id: session.sub,
-      email: existingUser.email,
-      handle: nextHandle,
-      role: existingUser.role,
-    });
+    const refreshed = await createWebSessionCookie(
+      {
+        id: session.sub,
+        email: existingUser.email,
+        handle: nextHandle,
+        role: existingUser.role,
+      },
+      request
+    );
     response.cookies.set(refreshed.name, refreshed.value, refreshed.options);
   }
 
