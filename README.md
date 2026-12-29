@@ -42,7 +42,7 @@ flowchart TD
 - **Admin portal (dev):** `http://admin.localhost:3000`
 - **Production domains:** `branchink.bmrauf.me` & `branchink-admin.bmrauf.me` on Cloudflare Workers (`@opennextjs/cloudflare`)
 - **Database:** Neon PostgreSQL (`ap-southeast-1`, Singapore) + Drizzle ORM
-- **Auth & Lifecycle:** Email + Password (min 8 chars, Web Crypto PBKDF2-SHA256), Resend email verification (including verified email changes), forgot/reset password, GitHub & Google OAuth 2.0, full cascading account + media deletion
+- **Auth & Lifecycle:** Email + Password (min 8 chars, Web Crypto PBKDF2-SHA256), Resend email verification (including verified email changes), forgot/reset password, GitHub OAuth 2.0, full cascading account + media deletion
 - **UI & SEO:** Zero-flash Light/Dark theme, responsive archival editorial design, bounded topic/feed discovery, Open Graph + `Article` JSON-LD + `sitemap.xml` + `/llms.txt` + `/feed.xml`
 - **Security & Moderation:** Host-only HMAC `HttpOnly` cookies with live DB status enforcement, dual free bot protection (Cloudflare Turnstile + honeypot/timing/rate-limit guard), strict CSP & headers, HTML-escaped Markdown rendering, Zod validation, Admin ban/suspend/restore panel, append-only `audit_logs`, total `noindex` lockdown on admin
 

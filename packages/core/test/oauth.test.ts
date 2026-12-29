@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import { buildOAuthAuthorizeUrl, isOAuthProvider, sanitizeHandleBase } from "../src/oauth.ts";
 
 describe("oauth helpers", () => {
-  it("validates supported providers", () => {
+  it("allows GitHub OAuth only", () => {
     assert.equal(isOAuthProvider("github"), true);
-    assert.equal(isOAuthProvider("google"), true);
+    assert.equal(isOAuthProvider("google"), false);
     assert.equal(isOAuthProvider("twitter"), false);
   });
 
-  it("sanitizes provider usernames into valid handles", () => {
+  it("sanitizes GitHub usernames into valid handles", () => {
     assert.equal(sanitizeHandleBase("B.M. Rauf_Dev!"), "b-m-rauf-dev");
     assert.equal(sanitizeHandleBase("ab"), "writer-ab");
   });
 
-  it("builds GitHub and Google authorize URLs with state and redirect_uri", () => {
+  it("builds GitHub authorize URL with state and redirect_uri", () => {
     const gh = new URL(
       buildOAuthAuthorizeUrl({
         provider: "github",
@@ -26,17 +26,6 @@ describe("oauth helpers", () => {
     assert.equal(gh.hostname, "github.com");
     assert.equal(gh.searchParams.get("state"), "state-123");
     assert.equal(gh.searchParams.get("client_id"), "gh-id");
-
-    const google = new URL(
-      buildOAuthAuthorizeUrl({
-        provider: "google",
-        clientId: "g-id",
-        redirectUri: "https://branchink.bmrauf.me/api/auth/oauth/google/callback",
-        state: "state-456",
-      })
-    );
-    assert.equal(google.hostname, "accounts.google.com");
-    assert.equal(google.searchParams.get("state"), "state-456");
-    assert.equal(google.searchParams.get("scope"), "openid email profile");
+    assert.equal(gh.searchParams.get("scope"), "read:user user:email");
   });
 });

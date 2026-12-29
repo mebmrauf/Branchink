@@ -7,21 +7,18 @@ import { Button, Card } from "@branchink/ui";
 import { BotTrapField, TurnstileWidget } from "@/components/BotGuardFields";
 
 const OAUTH_ERROR_TEXT: Record<string, string> = {
-  oauth_unavailable: "Single sign-on is not available right now. Use email and password instead.",
+  oauth_unavailable: "GitHub sign-in is not available right now. Use email and password instead.",
   oauth_state_invalid: "Sign-in session expired or did not match. Please try again.",
   github_verified_email_required: "Your GitHub account needs a verified email address to sign in.",
-  google_verified_email_required: "Your Google account needs a verified email address to sign in.",
   account_banned: "Your account has been banned from BranchInk.",
   account_suspended: "Your account is currently suspended.",
 };
 
 export function AuthForm({
   githubEnabled,
-  googleEnabled,
   initialError,
 }: {
   githubEnabled: boolean;
-  googleEnabled: boolean;
   initialError: string | null;
 }) {
   const router = useRouter();
@@ -39,7 +36,7 @@ export function AuthForm({
   );
   const [busy, setBusy] = useState(false);
 
-  const hasOAuth = githubEnabled || googleEnabled;
+  const hasOAuth = githubEnabled;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -138,20 +135,6 @@ export function AuthForm({
                   <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
                 </svg>
                 Continue with GitHub
-              </a>
-            ) : null}
-            {googleEnabled ? (
-              <a
-                href="/api/auth/oauth/google/start"
-                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#d6d1c7] bg-white px-4 text-sm font-medium text-[#14181c] transition-colors hover:bg-[#efece6] dark:border-[#2f3a47] dark:bg-[#101418] dark:text-[#e7e5e0] dark:hover:bg-[#1f2933]"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M23.5 12.27c0-.82-.07-1.64-.22-2.44H12v4.62h6.45a5.5 5.5 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.57-5.15 3.57-8.8Z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.92l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24Z" />
-                  <path fill="#FBBC05" d="M5.27 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.13-1.56.37-2.27v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.37l3.99-3.1Z" />
-                  <path fill="#EA4335" d="M12 4.77c1.76 0 3.35.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.63l3.99 3.1c.95-2.85 3.6-4.96 6.73-4.96Z" />
-                </svg>
-                Continue with Google
               </a>
             ) : null}
             <div className="relative py-1">

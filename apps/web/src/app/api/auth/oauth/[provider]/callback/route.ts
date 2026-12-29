@@ -12,16 +12,10 @@ import { createWebSessionCookie } from "@/lib/session";
 
 const OAUTH_STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-bk_oauth_state" : "bk_oauth_state";
 
-function getProviderCreds(provider: "github" | "google") {
-  if (provider === "github") {
-    return {
-      clientId: process.env.GITHUB_CLIENT_ID?.trim() ?? "",
-      clientSecret: process.env.GITHUB_CLIENT_SECRET?.trim() ?? "",
-    };
-  }
+function getGitHubCreds() {
   return {
-    clientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? "",
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
+    clientId: process.env.GITHUB_CLIENT_ID?.trim() ?? "",
+    clientSecret: process.env.GITHUB_CLIENT_SECRET?.trim() ?? "",
   };
 }
 
@@ -48,7 +42,7 @@ export async function GET(
     return redirectWithError(baseUrl, "oauth_unavailable");
   }
 
-  const creds = getProviderCreds(provider);
+  const creds = getGitHubCreds();
   if (!creds.clientId || !creds.clientSecret) {
     return redirectWithError(baseUrl, "oauth_unavailable");
   }

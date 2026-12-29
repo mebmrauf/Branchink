@@ -11,14 +11,10 @@ export default async function AuthPage({
   const githubEnabled = Boolean(
     process.env.GITHUB_CLIENT_ID?.trim() && process.env.GITHUB_CLIENT_SECRET?.trim()
   );
-  const googleEnabled = Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()
-  );
 
   return (
     <AuthForm
       githubEnabled={githubEnabled}
-      googleEnabled={googleEnabled}
       initialError={error ?? null}
     />
   );
